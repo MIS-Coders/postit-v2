@@ -46,6 +46,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const statusFilter = validStatus(requestedStatus) ? requestedStatus : null;
 	const requestedDept = url.searchParams.get('dept') ?? '';
 	const deptFilter = parseIdInput(requestedDept);
+	const requestedSbu = url.searchParams.get('sbu') ?? '';
+	const sbuFilter = parseIdInput(requestedSbu);
 	const requestedPage = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
 	const searchFilter = search
 		? or(
@@ -60,6 +62,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		roleFilter ? eq(user.role, roleFilter) : undefined,
 		statusFilter ? eq(user.accountStatus, statusFilter) : undefined,
 		deptFilter !== null ? eq(user.idDepartement, deptFilter) : undefined,
+		sbuFilter !== null ? eq(user.idSbu, sbuFilter) : undefined,
 		access.role === 'admin' ? ne(user.role, 'superadmin') : undefined
 	);
 	const [{ total }] = await db.select({ total: count() }).from(user).where(filter);
@@ -110,6 +113,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		.where(eq(departement.voidStatus, 0))
 		.groupBy(departement.id, departement.namaDepartement)
 		.orderBy(departement.namaDepartement);
+	// sbu yang mempunyai paling sedikit satu user
+	const userSbus = await db
+		.select({ id: sbu.id, namaSbu: sbu.namaSbu, userCount: count(user.id) })
+		.from(sbu)
+		.innerJoin(user, eq(user.idSbu, sbu.id))
+		.where(eq(sbu.voidStatus, 0))
+		.groupBy(sbu.id, sbu.namaSbu)
+		.orderBy(sbu.namaSbu);
 	const levels = await db
 		.select({ id: level.id, namaLevel: level.namaLevel })
 		.from(level)
@@ -122,11 +133,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		sbus,
 		departments,
 		userDepartments,
+		userSbus,
 		levels,
 		search,
 		roleFilter,
 		statusFilter,
 		deptFilter,
+		sbuFilter,
 		allStatus,
 		allRoles: roles,
 		assignableRoles:

@@ -5,6 +5,8 @@
 	import { cn } from '$lib/utils';
 	import { enhance } from '$app/forms';
 	import Swal from 'sweetalert2';
+	import RiFilterLine from 'remixicon-svelte/icons/filter-2-line';
+	import RiFilterOffLine from 'remixicon-svelte/icons/filter-off-line';
 
 	let { data, form } = $props();
 
@@ -12,6 +14,7 @@
 	let newUserPassword = $state('');
 	let resetPassword = $state('');
 	let passwordCopied = $state(false);
+	let filterOpen = $state(false);
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
@@ -61,7 +64,10 @@
 
 	function statusBadge(status: string | null | undefined) {
 		if (status === 'inactive')
-			return { label: 'Nonaktif', class: 'bg-red-100 text-red-800 border dark:bg-red-950 dark:text-red-300' };
+			return {
+				label: 'Nonaktif',
+				class: 'bg-red-100 text-red-800 border dark:bg-red-950 dark:text-red-300'
+			};
 		return {
 			label: 'Aktif',
 			class: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
@@ -73,9 +79,12 @@
 		if (data.search) params.set('q', data.search);
 		if (data.roleFilter) params.set('role', data.roleFilter);
 		if (data.statusFilter) params.set('status', data.statusFilter);
-		if (data.deptFilter !== null & data.deptFilter !== undefined) {
+		if (data.deptFilter !== null && data.deptFilter !== undefined) {
 			params.set('dept', String(data.deptFilter));
-		} 
+		}
+		if (data.sbuFilter !== null && data.sbuFilter !== undefined) {
+			params.set('sbu', String(data.sbuFilter));
+		}
 		params.set('page', String(page));
 		return `?${params.toString()}`;
 	}
@@ -86,7 +95,10 @@
 		const exceptions = [
 			/^IK-Mutu$/i,
 			/^IK-Lingkungan$/i,
-			/^IK-K3$/i
+			/^IK-K3$/i,
+			/^PT Berlian Inti Mekar - Palembang$/i,
+			/^PT Berlian Inti Mekar - Rengat$/i,
+			/^PT Berlian Inti Mekar - Siak$/i
 		];
 
 		if (exceptions.some((pattern) => pattern.test(value))) {
@@ -130,42 +142,47 @@
 			</p>
 		{/if}
 
-		<form method="POST" action="?/create" class="mt-6 rounded-2xl border bg-card p-5 md:p-6" use:enhance={async ({ formElement}) => {
-			return async ({ result: serverResult, update }) => {
-				// Update halaman untuk memuat ulang data terbaru
-				await update();
+		<form
+			method="POST"
+			action="?/create"
+			class="mt-6 rounded-2xl border bg-card p-5 md:p-6"
+			use:enhance={async ({ formElement }) => {
+				return async ({ result: serverResult, update }) => {
+					// Update halaman untuk memuat ulang data terbaru
+					await update();
 
-				// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
-				if (serverResult.type === 'success' || serverResult.type === 'redirect') {
-					formElement.reset(); // Reset form setelah berhasil submit
-					Swal.fire({
-						title: 'Berhasil!',
-						text: `Data Pengguna berhasil ditambahkan.`,
-						icon: 'success',
-						timer: 1500,
-						showConfirmButton: false,
-						customClass: {
-							popup: 'font-sans',
-							title: 'font-sans',
-							text: 'font-sans',
-							htmlContainer: 'font-sans'
-						}
-					});
-				} else {
-					// Tampilkan pesan error jika server mengembalikan error/failure
-					Swal.fire({
-						title: 'Gagal',
-						text: 'Terjadi kesalahan saat menambahkan data pengguna.',
-						icon: 'error',
-						customClass: {
-							popup: 'font-sans',
-							title: 'font-sans',
-							htmlContainer: 'font-sans'
-						}
-					});
-				}
-			};							
-		}}>
+					// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+					if (serverResult.type === 'success' || serverResult.type === 'redirect') {
+						formElement.reset(); // Reset form setelah berhasil submit
+						Swal.fire({
+							title: 'Berhasil!',
+							text: `Data Pengguna berhasil ditambahkan.`,
+							icon: 'success',
+							timer: 1500,
+							showConfirmButton: false,
+							customClass: {
+								popup: 'font-sans',
+								title: 'font-sans',
+								text: 'font-sans',
+								htmlContainer: 'font-sans'
+							}
+						});
+					} else {
+						// Tampilkan pesan error jika server mengembalikan error/failure
+						Swal.fire({
+							title: 'Gagal',
+							text: 'Terjadi kesalahan saat menambahkan data pengguna.',
+							icon: 'error',
+							customClass: {
+								popup: 'font-sans',
+								title: 'font-sans',
+								htmlContainer: 'font-sans'
+							}
+						});
+					}
+				};
+			}}
+		>
 			<h2 class="font-semibold">Tambah pengguna</h2>
 			<p class="mt-2 text-xs text-muted-foreground">
 				Pengguna wajib membuat password sendiri saat login pertama.
@@ -241,7 +258,7 @@
 			>
 		</form>
 
-		<div class="mt-6 overflow-hidden rounded-2xl border bg-card">
+		<div class="mt-6 rounded-2xl border bg-card">
 			<div
 				class="flex flex-col gap-3 border-b px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6"
 			>
@@ -258,44 +275,90 @@
 						value={data.search}
 						placeholder="Cari nama, username, email, nik…"
 					/>
-					<select
-						class="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-						name="status"
-						value={data.statusFilter ?? ''}
-					>
-						<option value="">Semua status</option>
-						{#each data.allStatus as status}
-							<option value={status}>
-								{status === 'active' ? 'Aktif' : 'Nonaktif'}
-							</option>
-						{/each}
-					</select>
-					<select
-						class="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-						name="role"
-						value={data.roleFilter ?? ''}
-					>
-						<option value="">Semua role</option>
-						{#each data.allRoles as role}<option value={role}>{role}</option>{/each}
-					</select>
-					<select
-						class="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-						name="dept"
-						value={String(data.deptFilter ?? '')}
-					>
-						<option value="">Semua Dept</option>
-						{#each data.userDepartments as department}
-							<option value={String(department.id)}>{shortText(department.namaDepartement)}</option>
-						{/each}
-					</select>
+					<details class="relative shrink-0" bind:open={filterOpen}>
+						<summary
+							class="flex h-full cursor-pointer list-none items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-medium transition hover:bg-muted"
+						>
+							{#if filterOpen}
+								<RiFilterOffLine class="size-4" />
+							{:else}
+								<RiFilterLine class="size-4" />
+							{/if}
+							Filter
+							{#if data.roleFilter || data.statusFilter || data.deptFilter || data.sbuFilter}
+								<span class="rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
+									{[data.roleFilter, data.statusFilter, data.deptFilter, data.sbuFilter].filter(
+										Boolean
+									).length}
+								</span>
+							{/if}
+						</summary>
+						<div
+							class="absolute top-full right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-4 shadow-lg"
+						>
+							<div class="grid gap-3">
+								<label class="text-sm font-medium">
+									Status
+									<select class={field} name="status" value={data.statusFilter ?? ''}>
+										<option value="">Semua status</option>
+										{#each data.allStatus as status}
+											<option value={status}>
+												{status === 'active' ? 'Aktif' : 'Nonaktif'}
+											</option>
+										{/each}
+									</select>
+								</label>
+								<label class="text-sm font-medium">
+									Departemen
+									<select class={field} name="dept" value={String(data.deptFilter ?? '')}>
+										<option value="">Semua departemen</option>
+										{#each data.userDepartments as department}
+											<option value={String(department.id)}>
+												{shortText(department.namaDepartement)}
+											</option>
+										{/each}
+									</select>
+								</label>
+								<label class="text-sm font-medium">
+									SBU
+									<select class={field} name="sbu" value={String(data.sbuFilter ?? '')}>
+										<option value="">Semua SBU</option>
+										{#each data.userSbus as sbu}
+											<option value={String(sbu.id)}>
+												{shortText(sbu.namaSbu ?? '')}
+											</option>
+										{/each}
+									</select>
+								</label>
+								<label class="text-sm font-medium">
+									Role
+									<select class={field} name="role" value={data.roleFilter ?? ''}>
+										<option value="">Semua role</option>
+										{#each data.allRoles as role}<option value={role}>{role}</option>{/each}
+									</select>
+								</label>
+							</div>
+							<div class="mt-4 flex items-center justify-between">
+								<button
+									class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+									type="submit"
+									onclick={() => (filterOpen = false)}>Terapkan</button
+								>
+							</div>
+						</div>
+					</details>
 					<button
 						class="rounded-lg border px-3 py-2 text-sm font-medium transition hover:bg-muted"
 						type="submit">Cari</button
 					>
-					{#if data.search || data.roleFilter || data.statusFilter || data.deptFilter}<a
-							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-							href="?">Reset</a
-						>{/if}
+					{#if data.search || data.roleFilter || data.statusFilter || data.deptFilter || data.sbuFilter}
+						<a
+							class="rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+							href="?" onclick={() => (filterOpen = false)}>Reset</a
+						>
+					{:else}
+						<span></span>
+					{/if}
 				</form>
 			</div>
 			<div class="overflow-x-auto bg-card">
@@ -369,7 +432,7 @@
 											method="POST"
 											action="?/update"
 											id="userForm"
-											class="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 md:items-end xl:grid-cols-5" 
+											class="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 md:items-end xl:grid-cols-5"
 											use:enhance={async ({}) => {
 												return async ({ result: serverResult, update }) => {
 													// Update halaman untuk memuat ulang data terbaru
@@ -406,7 +469,8 @@
 														openRow = null;
 													}
 												};
-											}}>
+											}}
+										>
 											<input type="hidden" name="userId" value={account.id} />
 											<label class="text-sm font-medium"
 												>NIK<input class={field} name="nik" value={account.nik} required /></label
@@ -482,17 +546,18 @@
 											</label>
 										</form>
 
-											<div class="flex items-center gap-2 mt-4 md:col-span-2 xl:col-span-5">
-												<button
-													class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
-													type="submit" form="userForm">Simpan</button
-												>
-												<button
-													class="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-													type="button"
-													onclick={() => (openRow = null)}>Batal</button
-												>
-												<!-- {#if account.id !== data.userId}
+										<div class="mt-4 flex items-center gap-2 md:col-span-2 xl:col-span-5">
+											<button
+												class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+												type="submit"
+												form="userForm">Simpan</button
+											>
+											<button
+												class="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+												type="button"
+												onclick={() => (openRow = null)}>Batal</button
+											>
+											<!-- {#if account.id !== data.userId}
 													<button
 														class="ml-auto rounded-lg px-4 py-2 text-sm font-medium text-destructive transition hover:underline"
 														type="submit"
@@ -505,68 +570,80 @@
 														}}>Hapus pengguna</button
 													>
 												{/if} -->
-												
-												{#if account.id !== data.userId}
-													<form method="POST" action="?/toggleStatus" class="contents" use:enhance={async ({cancel}) => {
-													const result = await Swal.fire({
-														text: `Yakin ingin ${account.voidStatus === 1 ? 'mengaktifkan' : 'menonaktifkan'} pengguna "${account.name}"?`,
-														showCancelButton: true,
-														confirmButtonText: 'Ya',
-														cancelButtonText: 'Batal',
-														confirmButtonColor: '#007a55',
-														cancelButtonColor: '#d33',
-														customClass: {
-															popup: 'font-sans',
-															title: 'font-sans',
-															htmlContainer: 'font-sans',
-															confirmButton: 'font-sans',
-															cancelButton: 'font-sans'
+
+											{#if account.id !== data.userId}
+												<form
+													method="POST"
+													action="?/toggleStatus"
+													class="contents"
+													use:enhance={async ({ cancel }) => {
+														const result = await Swal.fire({
+															text: `Yakin ingin ${account.voidStatus === 1 ? 'mengaktifkan' : 'menonaktifkan'} pengguna "${account.name}"?`,
+															showCancelButton: true,
+															confirmButtonText: 'Ya',
+															cancelButtonText: 'Batal',
+															confirmButtonColor: '#007a55',
+															cancelButtonColor: '#d33',
+															customClass: {
+																popup: 'font-sans',
+																title: 'font-sans',
+																htmlContainer: 'font-sans',
+																confirmButton: 'font-sans',
+																cancelButton: 'font-sans'
+															}
+														});
+
+														if (!result.isConfirmed) {
+															cancel(); // Cancel the form submission if not confirmed
+															return;
 														}
-													});
 
-													if (!result.isConfirmed) {
-														cancel(); // Cancel the form submission if not confirmed
-														return;
-													}
+														return async ({ result: serverResult, update }) => {
+															// Update halaman untuk memuat ulang data terbaru
+															await update();
 
-													return async ({ result: serverResult, update }) => {
-														// Update halaman untuk memuat ulang data terbaru
-														await update();
-
-														// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
-														if (serverResult.type === 'success' || serverResult.type === 'redirect') {
-															Swal.fire({
-																title: 'Berhasil!',
-																text: `Pengguna berhasil ${account.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
-																icon: 'success',
-																timer: 1500,
-																showConfirmButton: false,
-																customClass: {
-																	popup: 'font-sans',
-																	title: 'font-sans',
-																	text: 'font-sans',
-																	htmlContainer: 'font-sans'
-																}
-															});
-															openRow = null;
-														} else {
-															// Tampilkan pesan error jika server mengembalikan error/failure
-															Swal.fire({
-																title: 'Gagal',
-																text: 'Terjadi kesalahan saat mengubah status.',
-																icon: 'error',
-																customClass: {
-																	popup: 'font-sans',
-																	title: 'font-sans',
-																	htmlContainer: 'font-sans'
-																}
-															});
-															openRow = null;
-														}
-													};
-												}}>
+															// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+															if (
+																serverResult.type === 'success' ||
+																serverResult.type === 'redirect'
+															) {
+																Swal.fire({
+																	title: 'Berhasil!',
+																	text: `Pengguna berhasil ${account.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
+																	icon: 'success',
+																	timer: 1500,
+																	showConfirmButton: false,
+																	customClass: {
+																		popup: 'font-sans',
+																		title: 'font-sans',
+																		text: 'font-sans',
+																		htmlContainer: 'font-sans'
+																	}
+																});
+																openRow = null;
+															} else {
+																// Tampilkan pesan error jika server mengembalikan error/failure
+																Swal.fire({
+																	title: 'Gagal',
+																	text: 'Terjadi kesalahan saat mengubah status.',
+																	icon: 'error',
+																	customClass: {
+																		popup: 'font-sans',
+																		title: 'font-sans',
+																		htmlContainer: 'font-sans'
+																	}
+																});
+																openRow = null;
+															}
+														};
+													}}
+												>
 													<input type="hidden" name="userId" value={account.id} />
-													<input type="hidden" name="status" value={account.voidStatus === 1 ? '1' : '0'} />
+													<input
+														type="hidden"
+														name="status"
+														value={account.voidStatus === 1 ? '1' : '0'}
+													/>
 													<button
 														class={cn(
 															'ml-auto rounded-lg px-4 py-2 text-sm font-medium transition',
@@ -578,8 +655,8 @@
 														formnovalidate
 													>
 														{account.voidStatus === 1 ? 'Aktifkan' : 'Nonaktifkan'}
-													</button>	
-												</form>			
+													</button>
+												</form>
 											{/if}
 										</div>
 									</td>
