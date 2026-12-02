@@ -465,7 +465,7 @@
 												if (serverResult.type === 'success' || serverResult.type === 'redirect') {
 													Swal.fire({
 														icon: 'success',
-														text: `SBU "${sbu.nama_sbu}" berhasil ${sbu.voidStatus === 1 ? 'diaktifkan' : 'dinonaktifkan'}.`,
+														text: `SBU "${sbu.nama_sbu}" berhasil ${sbu.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
 														confirmButtonText: 'OK',
 														confirmButtonColor: '#007a55',
 														customClass: {
