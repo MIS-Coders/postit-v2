@@ -298,21 +298,10 @@
 						>
 							<div class="grid gap-3">
 								<label class="text-sm font-medium">
-									Status
-									<select class={field} name="status" value={data.statusFilter ?? ''}>
-										<option value="">Semua status</option>
-										{#each data.allStatus as status}
-											<option value={status}>
-												{status === 'active' ? 'Aktif' : 'Nonaktif'}
-											</option>
-										{/each}
-									</select>
-								</label>
-								<label class="text-sm font-medium">
 									Departemen
 									<select class={field} name="dept" value={String(data.deptFilter ?? '')}>
 										<option value="">Semua departemen</option>
-										{#each data.userDepartments as department}
+										{#each data.departments as department}
 											<option value={String(department.id)}>
 												{shortText(department.namaDepartement)}
 											</option>
@@ -323,20 +312,33 @@
 									SBU
 									<select class={field} name="sbu" value={String(data.sbuFilter ?? '')}>
 										<option value="">Semua SBU</option>
-										{#each data.userSbus as sbu}
+										{#each data.sbus as sbu}
 											<option value={String(sbu.id)}>
 												{shortText(sbu.namaSbu ?? '')}
 											</option>
 										{/each}
 									</select>
 								</label>
-								<label class="text-sm font-medium">
-									Role
-									<select class={field} name="role" value={data.roleFilter ?? ''}>
-										<option value="">Semua role</option>
-										{#each data.allRoles as role}<option value={role}>{role}</option>{/each}
-									</select>
-								</label>
+								<div class="grid gap-3 md:grid-cols-2">
+									<label class="text-sm font-medium">
+										Status
+										<select class={field} name="status" value={data.statusFilter ?? ''}>
+											<option value="">Semua status</option>
+											{#each data.allStatus as status}
+												<option value={status}>
+													{status === 'active' ? 'Aktif' : 'Nonaktif'}
+												</option>
+											{/each}
+										</select>
+									</label>
+									<label class="text-sm font-medium">
+										Role
+										<select class={field} name="role" value={data.roleFilter ?? ''}>
+											<option value="">Semua role</option>
+											{#each data.allRoles as role}<option value={role}>{role}</option>{/each}
+										</select>
+									</label>
+								</div>
 							</div>
 							<div class="mt-4 flex items-center justify-between">
 								<button
