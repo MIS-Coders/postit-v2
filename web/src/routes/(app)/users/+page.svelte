@@ -294,7 +294,7 @@
 							{/if}
 						</summary>
 						<div
-							class="absolute top-full right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-4 shadow-lg"
+							class="absolute top-full right-auto left-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-4 shadow-lg md:right-0 md:left-auto"
 						>
 							<div class="grid gap-3">
 								<label class="text-sm font-medium">
