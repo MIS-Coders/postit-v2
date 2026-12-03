@@ -7,7 +7,7 @@
 
 	let { data, form } = $props();
 
-	let openRow = $state<{ id: string; panel: 'edit' } | null>(null);
+	let openRow = $state<{ id: number; panel: 'edit' } | null>(null);
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
@@ -27,7 +27,7 @@
 		return { 'label': 'Aktif', class: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' };
 	}
 
-	function toggleRow(id: string, panel: 'edit') {
+	function toggleRow(id: number, panel: 'edit') {
 		if (openRow?.id === id && openRow?.panel === panel) {
 			openRow = null;
 		} else {
@@ -93,7 +93,6 @@
 						customClass: {
 							popup: 'font-sans',
 							title: 'font-sans',
-							text: 'font-sans',
 							htmlContainer: 'font-sans'
 						}
 					});
@@ -153,14 +152,167 @@
 				</form>
 			</div>
 
+			<div class="divide-y lg:hidden">
+				{#each data.levels as level (level.id)}
+					{@const status = statusBadge(level.voidStatus)}
+					<div class="space-y-4 p-5">
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0">
+								<p class="text-xs font-medium text-muted-foreground">Jenis Level</p>
+								<p class="mt-1 break-words font-semibold">{level.nama_level}</p>
+							</div>
+							<span class={['shrink-0 rounded-md px-2 py-0.5 text-xs font-medium', status.class]}>
+								{status.label}
+							</span>
+						</div>
+						<div class="flex items-end gap-2 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:gap-3">
+							<form
+								method="POST"
+								action="?/update"
+								class="contents"
+								use:enhance={async ({}) => {
+									return async ({ result: serverResult, update }) => {
+										// Update halaman untuk memuat ulang data terbaru
+										await update();
+
+										// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+										if (serverResult.type === 'success' || serverResult.type === 'redirect') {
+											Swal.fire({
+												title: 'Berhasil!',
+												text: `Data Level ${level.nama_level} berhasil diubah.`,
+												icon: 'success',
+												timer: 1500,
+												showConfirmButton: false,
+												customClass: {
+													popup: 'font-sans',
+													title: 'font-sans',
+													htmlContainer: 'font-sans'
+												}
+											});
+										} else {
+											// Tampilkan pesan error jika server mengembalikan error/failure
+											Swal.fire({
+												title: 'Gagal',
+												text: 'Terjadi kesalahan saat mengubah data pengguna.',
+												icon: 'error',
+												customClass: {
+													popup: 'font-sans',
+													title: 'font-sans',
+													htmlContainer: 'font-sans'
+												}
+											});
+										}
+									};
+								}}>
+								<input type="hidden" name="levelid" value={level.id} />
+								<label class="min-w-0 flex-1 text-sm font-medium md:flex-none">
+									<span class='sr-only md:not-sr-only'>Jenis Level</span>
+									<input
+										class={field}
+										name="nama_level"
+										value={level.nama_level}
+										required
+									/>
+								</label>
+								<div class="flex gap-2 pt-1">
+									<button
+										class="inline-flex size-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border text-sm font-medium transition hover:bg-muted lg:size-auto lg:px-4 lg:py-2 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+										type="submit">
+										<RiSaveLine class="inline size-6 lg:hidden"/>
+										<span class="hidden lg:inline">Simpan</span>
+									</button>
+								</div>
+							</form>
+							<form method="POST" action="?/toggleStatus" class="contents" use:enhance={async ({cancel}) => {
+								const result = await Swal.fire({
+									text: `Yakin ingin ${level.voidStatus === 1 ? 'mengaktifkan' : 'menonaktifkan'} level "${level.nama_level}"?`,
+									showCancelButton: true,
+									confirmButtonText: 'Ya',
+									cancelButtonText: 'Batal',
+									confirmButtonColor: '#007a55',
+									cancelButtonColor: '#d33',
+									customClass: {
+										popup: 'font-sans',
+										title: 'font-sans',
+										htmlContainer: 'font-sans',
+										confirmButton: 'font-sans',
+										cancelButton: 'font-sans'
+									}
+								});
+
+								if (!result.isConfirmed) {
+									cancel(); // Cancel the form submission if not confirmed
+									return;
+								}
+
+								return async ({ result: serverResult, update }) => {
+									// Update halaman untuk memuat ulang data terbaru
+									await update();
+
+									// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+									if (serverResult.type === 'success' || serverResult.type === 'redirect') {
+										Swal.fire({
+											title: 'Berhasil!',
+											text: `Level berhasil ${level.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
+											icon: 'success',
+											timer: 1500,
+											showConfirmButton: false,
+											customClass: {
+												popup: 'font-sans',
+												title: 'font-sans',
+												htmlContainer: 'font-sans'
+											}
+										});
+									} else {
+										// Tampilkan pesan error jika server mengembalikan error/failure
+										Swal.fire({
+											title: 'Gagal',
+											text: 'Terjadi kesalahan saat mengubah status.',
+											icon: 'error',
+											customClass: {
+												popup: 'font-sans',
+												title: 'font-sans',
+												htmlContainer: 'font-sans'
+											}
+										});
+									}
+								};
+							}}>
+								<input type="hidden" name="levelId" value={level.id} />
+								<input type="hidden" name="status" value={level.voidStatus === 1 ? '1' : '0'} />
+								<button
+									class={cn(
+										'inline-flex size-9 shrink-0 items-center justify-center rounded-lg md:size-auto md:px-4 md:py-2 text-sm font-medium transition',
+										level.voidStatus === 0
+											? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+											: 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400'
+									)}
+									type="submit"
+									formnovalidate
+								>
+								<RiShutDownLine class="inline size-6 lg:hidden" />
+								<span class="hidden lg:inline">
+									{level.voidStatus === 1 ? 'Aktifkan' : 'Nonaktifkan'}
+								</span>
+								</button>	
+							</form>
+						</div>
+					</div>
+				{:else}
+					<p class="px-5 py-10 text-center text-sm text-muted-foreground">
+						Tidak ada level yang cocok.
+					</p>
+				{/each}
+			</div>
+
 			<div class="hidden overflow-x-auto bg-card lg:block">
 				<table class="w-full min-w-[960px] bg-card text-left text-sm">
-					<thead class="border-b bg-muted text-left text-xs font-semibold uppercase text-muted-foreground">
+					<thead class="border-b bg-muted text-xs font-semibold text-muted-foreground">
 						<tr>
-							<th class="px-5 py-3 md:px-6 text-left font-medium">Jenis Level</th>
-							<th class="px-5 py-3 md:px-6 text-left font-medium">Status</th>
-							<th class="px-5 py-3 md:px-6 text-left font-medium">Dibuat</th>
-							<th class="px-5 py-3 md:px-6 text-left font-medium">Aksi</th>
+							<th class="px-5 py-3 font-medium md:pl-6">Jenis Level</th>
+							<th class="px-5 py-3 font-medium">Status</th>
+							<th class="px-5 py-3 font-medium">Dibuat</th>
+							<th class="px-5 py-3 font-medium">Aksi</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y">
@@ -209,7 +361,6 @@
 															customClass: {
 																popup: 'font-sans',
 																title: 'font-sans',
-																text: 'font-sans',
 																htmlContainer: 'font-sans'
 															}
 														});
@@ -241,10 +392,10 @@
 										</form>
 										<div class="flex items-center gap-2">
 											<button
-												class="inline-flex size-9 shrink-0 items-center justify-self-start whitespace-nowrap rounded-lg border text-sm font-medium transition hover:bg-muted md:size-auto md:px-4 md:py-2 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+												class="inline-flex size-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border text-sm font-medium transition hover:bg-muted lg:size-auto lg:px-4 lg:py-2 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
 												type="submit" form="update-level-${level.id}">
-												<RiSaveLine class="inline sm:hidden size-6"/>
-												<span class="hidden md:inline">Simpan</span>
+												<RiSaveLine class="inline size-6 lg:hidden"/>
+												<span class="hidden lg:inline">Simpan</span>
 											</button>
 										<!-- <form method="POST" action="?/delete" class="contents" onsubmit={(event) => {
 											if (!confirm(`Yakin ingin menghapus level "${level.nama_level}"?`)) {
@@ -294,7 +445,6 @@
 														customClass: {
 															popup: 'font-sans',
 															title: 'font-sans',
-															text: 'font-sans',
 															htmlContainer: 'font-sans'
 														}
 													});
@@ -325,8 +475,8 @@
 												type="submit"
 												formnovalidate
 											>
-											<RiShutDownLine class="inline sm:hidden size-6" />
-											<span class="hidden md:inline">
+											<RiShutDownLine class="inline size-6 lg:hidden" />
+											<span class="hidden lg:inline">
 												{level.voidStatus === 1 ? 'Aktifkan' : 'Nonaktifkan'}
 											</span>
 											</button>	
