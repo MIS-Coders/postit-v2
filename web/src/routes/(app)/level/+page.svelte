@@ -7,6 +7,8 @@
 
 	let { data, form } = $props();
 
+	let openRow = $state<{ id: string; panel: 'edit' } | null>(null);
+
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
 	const pageNumbers = $derived(
@@ -17,6 +19,21 @@
 				Math.abs(page - data.pagination.page) <= 1
 		)
 	);
+
+	function statusBadge(status: number | null | undefined) {
+		if (status === 1) {
+			return { 'label': 'Nonaktif', class: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' };
+		}
+		return { 'label': 'Aktif', class: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' };
+	}
+
+	function toggleRow(id: string, panel: 'edit') {
+		if (openRow?.id === id && openRow?.panel === panel) {
+			openRow = null;
+		} else {
+			openRow = { id, panel };
+		}
+	}
 
 	function pageHref(page: number) {
 		const params = new URLSearchParams();
@@ -136,162 +153,198 @@
 				</form>
 			</div>
 
-			<div class="divide-y">
-				{#each data.levels as level (level.id)}
-					<div class="p-5 md:px-6">
-						<div class="flex items-end gap-2 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:gap-3">
-							<form
-								method="POST"
-								action="?/update"
-								class="contents"
-								use:enhance={async ({}) => {
-									return async ({ result: serverResult, update }) => {
-										// Update halaman untuk memuat ulang data terbaru
-										await update();
+			<div class="hidden overflow-x-auto bg-card lg:block">
+				<table class="w-full min-w-[960px] bg-card text-left text-sm">
+					<thead class="border-b bg-muted text-left text-xs font-semibold uppercase text-muted-foreground">
+						<tr>
+							<th class="px-5 py-3 md:px-6 text-left font-medium">Jenis Level</th>
+							<th class="px-5 py-3 md:px-6 text-left font-medium">Status</th>
+							<th class="px-5 py-3 md:px-6 text-left font-medium">Dibuat</th>
+							<th class="px-5 py-3 md:px-6 text-left font-medium">Aksi</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y">
+						{#each data.levels as level (level.id)}
+							{@const status = statusBadge(level.voidStatus)}
+							{@const isOpen = openRow?.id === level.id}
+							<tr class={cn('bg-card transition hover:bg-muted', isOpen && 'bg-muted')}>
+								<td class="px-5 py-3 md:px-6">{level.nama_level}</td>
+								<td class="px-5 py-3 md:px-6">
+									<span class={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', status.class)}>
+										{status.label}
+									</span>	
+								</td>
+								<td class="px-5 py-3 md:px-6">{formattedDate(level.inputDate)}</td>
+								<td class="px-5 py-3 md:px-6">
+									<button
+										class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+										onclick={() => toggleRow(level.id, 'edit')}
+									>
+										{isOpen ? 'Tutup' : 'Edit'}
+									</button>
+								</td>
+							</tr>
+							{#if isOpen && openRow?.panel ==='edit'}
+								<tr class="bg-muted">
+									<td colspan="4" class="p-5 md:px-6">
+										<div class="grid items-end gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+										<form
+											method="POST"
+											action="?/update"
+											id="update-level-${level.id}"
+											class="contents"
+											use:enhance={async ({}) => {
+												return async ({ result: serverResult, update }) => {
+													// Update halaman untuk memuat ulang data terbaru
+													await update();
 
-										// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
-										if (serverResult.type === 'success' || serverResult.type === 'redirect') {
-											Swal.fire({
-												title: 'Berhasil!',
-												text: `Data Level ${level.nama_level} berhasil diubah.`,
-												icon: 'success',
-												timer: 1500,
-												showConfirmButton: false,
+													// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+													if (serverResult.type === 'success' || serverResult.type === 'redirect') {
+														Swal.fire({
+															title: 'Berhasil!',
+															text: `Data Level ${level.nama_level} berhasil diubah.`,
+															icon: 'success',
+															timer: 1500,
+															showConfirmButton: false,
+															customClass: {
+																popup: 'font-sans',
+																title: 'font-sans',
+																text: 'font-sans',
+																htmlContainer: 'font-sans'
+															}
+														});
+													} else {
+														// Tampilkan pesan error jika server mengembalikan error/failure
+														Swal.fire({
+															title: 'Gagal',
+															text: 'Terjadi kesalahan saat mengubah data pengguna.',
+															icon: 'error',
+															customClass: {
+																popup: 'font-sans',
+																title: 'font-sans',
+																htmlContainer: 'font-sans'
+															}
+														});
+													}
+												};
+											}}>
+											<input type="hidden" name="levelid" value={level.id} />
+											<label class="block min-w-0 text-sm font-medium">
+												<span class='sr-only md:not-sr-only'>Jenis Level</span>
+												<input
+													class={field}
+													name="nama_level"
+													value={level.nama_level}
+													required
+												/>
+											</label>
+										</form>
+										<div class="flex items-center gap-2">
+											<button
+												class="inline-flex size-9 shrink-0 items-center justify-self-start whitespace-nowrap rounded-lg border text-sm font-medium transition hover:bg-muted md:size-auto md:px-4 md:py-2 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+												type="submit" form="update-level-${level.id}">
+												<RiSaveLine class="inline sm:hidden size-6"/>
+												<span class="hidden md:inline">Simpan</span>
+											</button>
+										<!-- <form method="POST" action="?/delete" class="contents" onsubmit={(event) => {
+											if (!confirm(`Yakin ingin menghapus level "${level.nama_level}"?`)) {
+												event.preventDefault();
+											}
+										}}>
+											<input type="hidden" name="levelId" value={level.id} />
+											<button
+												class="rounded-lg border px-4 py-2 text-sm font-medium text-destructive transition hover:underline"
+												type="submit">Hapus level</button
+											>
+										</form> -->	
+										<form method="POST" action="?/toggleStatus" class="contents" use:enhance={async ({cancel}) => {
+											const result = await Swal.fire({
+												text: `Yakin ingin ${level.voidStatus === 1 ? 'mengaktifkan' : 'menonaktifkan'} level "${level.nama_level}"?`,
+												showCancelButton: true,
+												confirmButtonText: 'Ya',
+												cancelButtonText: 'Batal',
+												confirmButtonColor: '#007a55',
+												cancelButtonColor: '#d33',
 												customClass: {
 													popup: 'font-sans',
 													title: 'font-sans',
-													text: 'font-sans',
-													htmlContainer: 'font-sans'
+													htmlContainer: 'font-sans',
+													confirmButton: 'font-sans',
+													cancelButton: 'font-sans'
 												}
 											});
-										} else {
-											// Tampilkan pesan error jika server mengembalikan error/failure
-											Swal.fire({
-												title: 'Gagal',
-												text: 'Terjadi kesalahan saat mengubah data pengguna.',
-												icon: 'error',
-												customClass: {
-													popup: 'font-sans',
-													title: 'font-sans',
-													htmlContainer: 'font-sans'
+
+											if (!result.isConfirmed) {
+												cancel(); // Cancel the form submission if not confirmed
+												return;
+											}
+
+											return async ({ result: serverResult, update }) => {
+												// Update halaman untuk memuat ulang data terbaru
+												await update();
+
+												// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
+												if (serverResult.type === 'success' || serverResult.type === 'redirect') {
+													Swal.fire({
+														title: 'Berhasil!',
+														text: `Level berhasil ${level.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
+														icon: 'success',
+														timer: 1500,
+														showConfirmButton: false,
+														customClass: {
+															popup: 'font-sans',
+															title: 'font-sans',
+															text: 'font-sans',
+															htmlContainer: 'font-sans'
+														}
+													});
+												} else {
+													// Tampilkan pesan error jika server mengembalikan error/failure
+													Swal.fire({
+														title: 'Gagal',
+														text: 'Terjadi kesalahan saat mengubah status.',
+														icon: 'error',
+														customClass: {
+															popup: 'font-sans',
+															title: 'font-sans',
+															htmlContainer: 'font-sans'
+														}
+													});
 												}
-											});
-										}
-									};
-								}}>
-								<input type="hidden" name="levelid" value={level.id} />
-								<label class="min-w-0 flex-1 text-sm font-medium md:flex-none">
-									<span class='sr-only md:not-sr-only'>Jenis Level</span>
-									<input
-										class={field}
-										name="nama_level"
-										value={level.nama_level}
-										required
-									/>
-								</label>
-								<button
-									class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border text-sm font-medium transition hover:bg-muted md:size-auto md:px-4 md:py-2 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
-									type="submit">
-									<RiSaveLine class="inline sm:hidden size-6"/>
-									<span class="hidden md:inline">Simpan</span>
-								</button>
-							</form>
-
-							<!-- <form method="POST" action="?/delete" class="contents" onsubmit={(event) => {
-								if (!confirm(`Yakin ingin menghapus level "${level.nama_level}"?`)) {
-									event.preventDefault();
-								}
-							}}>
-								<input type="hidden" name="levelId" value={level.id} />
-								<button
-									class="rounded-lg border px-4 py-2 text-sm font-medium text-destructive transition hover:underline"
-									type="submit">Hapus level</button
-								>
-							</form> -->	
-							<form method="POST" action="?/toggleStatus" class="contents" use:enhance={async ({cancel}) => {
-								const result = await Swal.fire({
-									text: `Yakin ingin ${level.voidStatus === 1 ? 'mengaktifkan' : 'menonaktifkan'} level "${level.nama_level}"?`,
-									showCancelButton: true,
-									confirmButtonText: 'Ya',
-									cancelButtonText: 'Batal',
-									confirmButtonColor: '#007a55',
-    								cancelButtonColor: '#d33',
-									 customClass: {
-										popup: 'font-sans',
-										title: 'font-sans',
-										htmlContainer: 'font-sans',
-										confirmButton: 'font-sans',
-										cancelButton: 'font-sans'
-									}
-								});
-
-								if (!result.isConfirmed) {
-									cancel(); // Cancel the form submission if not confirmed
-									return;
-								}
-
-								return async ({ result: serverResult, update }) => {
-									// Update halaman untuk memuat ulang data terbaru
-									await update();
-
-									// Tampilkan pesan sukses jika respons dari server adalah success atau redirect
-									if (serverResult.type === 'success' || serverResult.type === 'redirect') {
-										Swal.fire({
-											title: 'Berhasil!',
-											text: `Level berhasil ${level.voidStatus === 1 ? 'dinonaktifkan' : 'diaktifkan'}.`,
-											icon: 'success',
-											timer: 1500,
-											showConfirmButton: false,
-											 customClass: {
-												popup: 'font-sans',
-												title: 'font-sans',
-												text: 'font-sans',
-												htmlContainer: 'font-sans'
-											}
-										});
-									} else {
-										// Tampilkan pesan error jika server mengembalikan error/failure
-										Swal.fire({
-											title: 'Gagal',
-											text: 'Terjadi kesalahan saat mengubah status.',
-											icon: 'error',
-											customClass: {
-												popup: 'font-sans',
-												title: 'font-sans',
-												htmlContainer: 'font-sans'
-											}
-										});
-									}
-								};
-							}}>
-								<input type="hidden" name="levelId" value={level.id} />
-								<input type="hidden" name="status" value={level.voidStatus === 1 ? '1' : '0'} />
-								<button
-									class={cn(
-										'inline-flex size-9 shrink-0 items-center justify-center rounded-lg md:size-auto md:px-4 md:py-2 text-sm font-medium transition',
-										level.voidStatus === 0
-											? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-											: 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400'
-									)}
-									type="submit"
-									formnovalidate
-								>
-								<RiShutDownLine class="inline sm:hidden size-6" />
-								<span class="hidden md:inline">
-									{level.voidStatus === 1 ? 'Aktifkan' : 'Nonaktifkan'}
-								</span>
-								</button>	
-							</form>
-						</div>
-						<div class="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-							<span>Dibuat {formattedDate(level.inputDate)}</span>
-						</div>
-					</div>
-				{:else}
-					<p class="px-5 py-10 text-center text-sm text-muted-foreground">
-						Tidak ada level yang cocok.
-					</p>
-				{/each}
+											};
+										}}>
+											<input type="hidden" name="levelId" value={level.id} />
+											<input type="hidden" name="status" value={level.voidStatus === 1 ? '1' : '0'} />
+											<button
+												class={cn(
+													'inline-flex size-9 shrink-0 items-center justify-center rounded-lg md:size-auto md:px-4 md:py-2 text-sm font-medium transition',
+													level.voidStatus === 0
+														? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+														: 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400'
+												)}
+												type="submit"
+												formnovalidate
+											>
+											<RiShutDownLine class="inline sm:hidden size-6" />
+											<span class="hidden md:inline">
+												{level.voidStatus === 1 ? 'Aktifkan' : 'Nonaktifkan'}
+											</span>
+											</button>	
+										</form>
+										</div>
+										</div>
+									</td>
+								</tr>
+							{/if}
+							{:else}
+								<tr class="bg-card">
+									<td colspan="4" class="px-5 py-10 text-center text-sm text-muted-foreground md:px-6">
+										Tidak ada level yang cocok.
+									</td>
+								</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
 
 			{#if data.pagination.totalPages > 1}
