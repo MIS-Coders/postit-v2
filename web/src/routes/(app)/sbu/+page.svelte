@@ -110,7 +110,7 @@
 			};							
 		}}>
 			<h2 class="font-semibold">Tambah SBU</h2>
-			<div class="mt-4 grid gap-4 grid-cols-[1fr_auto] md:grid-cols-5">
+			<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
 				<label class="text-sm font-medium">
 					Nama SBU
 					<input class={field} name="nama_sbu" placeholder="" required />
