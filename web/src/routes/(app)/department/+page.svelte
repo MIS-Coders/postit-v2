@@ -159,8 +159,8 @@
 					<thead class="border-b bg-muted text-xs text-muted-foreground">
 						<tr>
 							<th class="px-4 py-2 text-left font-medium">Nama Departement</th>
-							<th class="px-4 py-2 text-left font-medium">GM</th>
-							<th class="px-4 py-2 text-left font-medium">SPI</th>
+							<th class="px-4 py-2 text-left font-medium sr-only md:not-sr-only">GM</th>
+							<th class="px-4 py-2 text-left font-medium sr-only md:not-sr-only">SPI</th>
 							<th class="px-4 py-2 text-left font-medium">Status</th>
 							<th class="px-4 py-2 text-left font-medium">Aksi</th>
 						</tr>
@@ -171,8 +171,8 @@
 							{@const isOpen = openRow?.id === department.id}
 							<tr class={cn('bg-card transition hover:bg-muted', isOpen && 'bg-muted')}>
 								<td class="px-4 py-2">{department.nama_departement}</td>
-								<td class="px-4 py-2">{department.nama_gm}</td>
-								<td class="px-4 py-2">{department.nama_spi}</td>
+								<td class="px-4 py-2 sr-only sm:not-sr-only">{department.nama_gm}</td>
+								<td class="px-4 py-2 sr-only sm:not-sr-only">{department.nama_spi}</td>
 								<td class="px-4 py-2">  
 									<span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${status.class}`}>
 										{status.label} 
