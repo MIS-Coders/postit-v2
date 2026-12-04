@@ -7,6 +7,8 @@
 	import Swal from 'sweetalert2';
 	import RiFilterLine from 'remixicon-svelte/icons/filter-2-line';
 	import RiFilterOffLine from 'remixicon-svelte/icons/filter-off-line';
+	import RiRotateLockFill from 'remixicon-svelte/icons/rotate-lock-fill';
+	import RiEditLine from 'remixicon-svelte/icons/edit-line';
 
 	let { data, form } = $props();
 
@@ -364,17 +366,17 @@
 				</form>
 			</div>
 			<div class="overflow-x-auto bg-card">
-				<table class="w-full min-w-[960px] bg-card text-left text-sm">
+				<table class="w-full bg-card text-left text-sm">
 					<thead class="border-b bg-muted text-xs text-muted-foreground">
 						<tr>
 							<th class="px-5 py-3 font-medium md:pl-6">Pengguna</th>
-							<th class="px-3 py-3 font-medium">NIK</th>
-							<th class="px-3 py-3 font-medium">SBU</th>
-							<th class="px-3 py-3 font-medium">Departement</th>
-							<th class="px-3 py-3 font-medium">Jabatan</th>
-							<th class="px-3 py-3 font-medium">Role</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">NIK</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">SBU</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">Departement</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">Jabatan</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">Role</th>
 							<th class="px-3 py-3 font-medium">Status</th>
-							<th class="px-3 py-3 font-medium">Dibuat</th>
+							<th class="px-3 py-3 font-medium sr-only md:not-sr-only">Dibuat</th>
 							<th class="px-5 py-3 text-right font-medium md:pr-6">Aksi</th>
 						</tr>
 					</thead>
@@ -386,14 +388,15 @@
 								<td class="px-5 py-3 md:pl-6">
 									<p class="font-medium">{account.name}</p>
 									<p class="text-xs text-muted-foreground">
-										{account.username ?? '-'} · {account.email}
+										{account.username ?? '-'}<span class='not-sr-only md:sr-only'> · {account.department ?? '-'} </span>
+										<span class='sr-only md:not-sr-only'> · {account.email}</span>
 									</p>
 								</td>
-								<td class="px-3 py-3 tabular-nums">{account.nik ?? '-'}</td>
-								<td class="px-3 py-3">{account.sbu ?? '-'}</td>
-								<td class="px-3 py-3">{account.department ?? '-'}</td>
-								<td class="px-3 py-3">{account.level ?? '-'}</td>
-								<td class="px-3 py-3">
+								<td class="px-3 py-3 tabular-nums sr-only md:not-sr-only">{account.nik ?? '-'}</td>
+								<td class="px-3 py-3 sr-only md:not-sr-only">{account.sbu ?? '-'}</td>
+								<td class="px-3 py-3 sr-only md:not-sr-only">{account.department ?? '-'}</td>
+								<td class="px-3 py-3 sr-only md:not-sr-only">{account.level ?? '-'}</td>
+								<td class="px-3 py-3 sr-only md:not-sr-only">
 									<span class="rounded-md border bg-background px-2 py-0.5 text-xs font-medium"
 										>{account.role}</span
 									>
@@ -403,23 +406,23 @@
 										>{status.label}</span
 									>
 								</td>
-								<td class="px-3 py-3 whitespace-nowrap text-muted-foreground"
+								<td class="px-3 py-3 whitespace-nowrap text-muted-foreground sr-only md:not-sr-only"
 									>{formattedDate(account.inputDate)}</td
 								>
 								<td class="px-5 py-3 md:pr-6">
 									<div class="flex items-center justify-end gap-3 text-xs whitespace-nowrap">
 										<button
-											class="font-medium text-foreground transition hover:underline"
+											class={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-lg md:size-auto md:px-4 md:py-2 text-sm font-medium transition', 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400')}
 											type="button"
 											aria-expanded={isOpen && openRow?.panel === 'edit'}
-											onclick={() => toggleRow(account.id, 'edit')}>Ubah</button
+											onclick={() => toggleRow(account.id, 'edit')}><RiEditLine class="inline size-4 md:hidden" /><span class="hidden md:inline">Edit</span></button
 										>
 										{#if account.id !== data.userId}
 											<button
-												class="font-medium text-foreground transition hover:underline"
+												class={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-lg md:size-auto md:px-4 md:py-2 text-sm font-medium transition', 'bg-destructive/10 text-destructive hover:bg-destructive/20 dark:text-destructive-400')}
 												type="button"
 												aria-expanded={isOpen && openRow?.panel === 'reset'}
-												onclick={() => toggleRow(account.id, 'reset')}>Reset password</button
+												onclick={() => toggleRow(account.id, 'reset')}><RiRotateLockFill class="inline size-4 md:hidden" /><span class="hidden md:inline">Reset password</span></button
 											>
 										{:else}
 											<span class="text-muted-foreground">Akun Anda</span>
