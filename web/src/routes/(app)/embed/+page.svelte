@@ -355,6 +355,10 @@
 											<p class="text-xs text-muted-foreground mt-1">
 												Sejak {fmt(current.tgl_hide)}
 											</p>
+										{:else if current.tgl_hide}
+											<p class="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+												Dijadwalkan disembunyikan mulai {fmt(current.tgl_hide)}
+											</p>
 										{/if}
 										{#if queued.length}
 											<p class="mt-1 text-xs text-primary">
