@@ -348,21 +348,20 @@
 													: 'Aktif'}
 										</span>
 										{#if current.status === 'waiting'}
-											<p class="text-xs text-muted-foreground mt-1">
+											<p class="mt-1 text-xs text-muted-foreground mt-1">
 												Aktif mulai {fmt(current.tgl_berlaku)}
 											</p>
 										{:else if current.status === 'hidden'}
-											<p class="text-xs text-muted-foreground mt-1">
+											<p class="mt-1 text-xs text-muted-foreground mt-1">
 												Sejak {fmt(current.tgl_hide)}
 											</p>
-										{:else if current.tgl_hide}
-											<p class="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-												Dijadwalkan disembunyikan mulai {fmt(current.tgl_hide)}
+										{:else if queued.length > 0 && current.tgl_hide}
+											<p class="mt-1 text-xs text-amber-600 dark:text-amber-400">
+												{queued.length} revisi terjadwal, akan digantikan oleh revisi terbaru mulai {fmt(current.tgl_hide)}
 											</p>
-										{/if}
-										{#if queued.length}
-											<p class="mt-1 text-xs text-primary">
-												{queued.length} revisi terjadwal
+										{:else if current.tgl_hide}
+											<p class="mt-1 text-xs text-amber-600 dark:text-amber-400">
+												Dijadwalkan disembunyikan mulai {fmt(current.tgl_hide)}
 											</p>
 										{/if}
 									</td>
