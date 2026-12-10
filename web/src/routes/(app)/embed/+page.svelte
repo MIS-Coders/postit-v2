@@ -617,14 +617,16 @@
 													type="submit">Hapus <!-- dokumen --></button
 												>
 											</form>
-										
-											<form method="POST" action="?/reembed">
-												<input name="documentId" type="hidden" value={current.id} />
-												<button disabled={!current.has_file} class={smallButton} type="submit">
-													<!-- <RiRefreshLine class="size-4" />  -->
-													Proses ulang
-												</button>
-											</form>		
+											
+											{#if data.role === 'superadmin'}
+												<form method="POST" action="?/reembed">
+													<input name="documentId" type="hidden" value={current.id} />
+													<button disabled={!current.has_file} class={smallButton} type="submit">
+														<!-- <RiRefreshLine class="size-4" />  -->
+														Proses ulang
+													</button>
+												</form>
+											{/if}		
 										</div>
 									</td>
 								</tr>
