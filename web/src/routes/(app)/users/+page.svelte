@@ -4,6 +4,7 @@
 	import UsersSubnav from '$lib/components/users/users-subnav.svelte';
 	import { cn } from '$lib/utils';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import Swal from 'sweetalert2';
 	import RiFilterLine from 'remixicon-svelte/icons/filter-2-line';
 	import RiFilterOffLine from 'remixicon-svelte/icons/filter-off-line';
@@ -17,9 +18,14 @@
 	let resetPassword = $state('');
 	let passwordCopied = $state(false);
 	let filterOpen = $state(false);
+	let searchQuery = $state('');
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
+
+	$effect(() => {
+		searchQuery = data.search;
+	});
 
 	function formattedDate(date: Date | string | null) {
 		if (!date) return '-';
@@ -78,7 +84,7 @@
 
 	function pageHref(page: number) {
 		const params = new URLSearchParams();
-		if (data.search) params.set('q', data.search);
+		if (searchQuery) params.set('q', searchQuery);
 		if (data.roleFilter) params.set('role', data.roleFilter);
 		if (data.statusFilter) params.set('status', data.statusFilter);
 		if (data.deptFilter !== null && data.deptFilter !== undefined) {
@@ -89,6 +95,19 @@
 		}
 		params.set('page', String(page));
 		return `?${params.toString()}`;
+	}
+
+	function searchUsers(event: Event) {
+		const input = event.currentTarget;
+		if (!(input instanceof HTMLInputElement) || !input.form) return;
+
+		const params = new URLSearchParams();
+		new FormData(input.form).forEach((value, key) => {
+			if (typeof value === 'string') params.set(key, value);
+		});
+		params.set('page', '1');
+
+		void goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 
 	function shortText(text: string) {
@@ -274,8 +293,9 @@
 					<input
 						class="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-64"
 						name="q"
-						value={data.search}
+						bind:value={searchQuery}
 						placeholder="Cari nama, username, email, nik…"
+						oninput={searchUsers}
 					/>
 					<details class="relative shrink-0" bind:open={filterOpen}>
 						<summary
@@ -351,10 +371,10 @@
 							</div>
 						</div>
 					</details>
-					<button
+					<!-- <button
 						class="rounded-lg border px-3 py-2 text-sm font-medium transition hover:bg-muted"
 						type="submit">Cari</button
-					>
+					> -->
 					{#if data.search || data.roleFilter || data.statusFilter || data.deptFilter || data.sbuFilter}
 						<a
 							class="rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
