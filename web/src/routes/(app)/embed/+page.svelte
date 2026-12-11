@@ -16,6 +16,8 @@
 	let activeTab = $state<'READ' | 'FORM'>('READ');
 	let legacyPage = $state(1);
 	let documentFilter = $state('all');
+	let departmentFilter = $state('');
+	let typeFilter = $state<'READ' | 'FORM' | ''>('');
 	let documentSearch = $state('');
 	const today = jakartaDate();
 
@@ -23,12 +25,23 @@
 	let filteredSeries = $derived(
 		data.series.filter(({ current, versions }) => {
 			const pending = versions.some((v) => v.status === 'waiting' && v.replaces_id);
+			const matchesDepartment =
+				!departmentFilter ||
+				String(current.departement_id) === String(departmentFilter);
+			const matchesType =
+				!typeFilter ||
+				String(current.type_doc) === String(typeFilter);
 			const matchesFilter =
 				documentFilter === 'all' ||
 				(documentFilter === 'revision' ? pending : current.status === documentFilter) ||
 				(documentFilter === 'hidden' && !!current.tgl_hide && !pending);
 			const text = versions.map((v) => `${v.nama_dokumen} ${v.no_dokumen}`).join(' ');
-			return matchesFilter && text.toLowerCase().includes(documentSearch.toLowerCase());
+			return (
+				matchesDepartment &&
+				matchesType &&
+				matchesFilter &&
+				text.toLowerCase().includes(documentSearch.toLowerCase())
+			);
 		})
 	);
 	const legacyPageSize = 10;
@@ -287,10 +300,28 @@
 					<select
 						class={field}
 						style="width:auto"
+						aria-label="Departemen"
+						bind:value={departmentFilter}
+						onchange={() => (legacyPage = 1)}
+						><option value="">Semua departemen</option>{#each data.departements as department}<option
+								value={department.id}>{department.nama_departement}</option
+							>{/each}</select
+					>
+					<select
+						class={field}
+						style="width:auto"
+						aria-label="Jenis dokumen"
+						bind:value={typeFilter}
+						onchange={() => (legacyPage = 1)}
+						><option value="">Jenis dokumen</option><option value="READ">SOP/IK</option><option value="FORM">Formulir</option></select
+					>
+					<select
+						class={field}
+						style="width:auto"
 						aria-label="Status dokumen"
 						bind:value={documentFilter}
 						onchange={() => (legacyPage = 1)}
-						><option value="all">Semua dokumen</option><option value="active">Aktif</option><option
+						><option value="all">Semua status</option><option value="active">Aktif</option><option
 							value="waiting">Waiting list</option
 						><option value="revision">Ada revisi terjadwal</option><option value="hidden"
 							>Disembunyikan</option
