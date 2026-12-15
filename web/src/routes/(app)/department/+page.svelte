@@ -2,10 +2,12 @@
 	import { cn } from '$lib/utils';
 	import { enhance } from '$app/forms';
 	import Swal from 'sweetalert2';
+	import { goto } from '$app/navigation';
 
 	let { data, form } = $props();
 
 	let openRow = $state<{ id: string; panel: 'edit' } | null>(null);
+	let searchQuery = $state('');
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
@@ -38,6 +40,19 @@
 		if (data.search) params.set('q', data.search);
 		params.set('page', String(page));
 		return `?${params.toString()}`;
+	}
+
+	function searchDepartments(event: Event) {
+		const input = event.currentTarget;
+		if (!(input instanceof HTMLInputElement) || !input.form) return;
+
+		const params = new URLSearchParams();
+		new FormData(input.form).forEach((value, key) => {
+			if (typeof value === 'string') params.set(key, value);
+		});
+		params.set('page', '1');
+
+		void goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 </script>
 
@@ -141,13 +156,14 @@
 					<input
 						class="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-72"
 						name="q"
-						value={data.search}
+						bind:value={searchQuery}
+						oninput={searchDepartments}
 						placeholder="Cari nama departemen, GM, atau SPI…"
 					/>
-					<button
+					<!-- <button
 						class="shrink-0 rounded-lg border px-3 py-2 text-sm font-medium transition hover:bg-muted"
 						type="submit">Cari</button
-					>
+					> -->
 					{#if data.search}<a
 							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
 							href="?">Reset</a
