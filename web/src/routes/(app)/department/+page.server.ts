@@ -17,18 +17,28 @@ function value(form: FormData, field: string) {
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const access = await requireRole(locals, ['superadmin', 'ms']);
 	const search = url.searchParams.get('q')?.trim() ?? '';
+	const requestedStatus = url.searchParams.get('status') ?? '';
+	const statusFilter =
+		requestedStatus === 'active' || requestedStatus === 'inactive' ? requestedStatus : null;
 	const requestedPage = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
 	const searchTerm = search ? `%${search.toLowerCase()}%` : undefined;
-	const searchClause = searchTerm
-		? sql`WHERE lower(d.nama_departement) LIKE ${searchTerm} OR lower(u_head.nama) LIKE ${searchTerm} OR lower(u_spi.nama) LIKE ${searchTerm}`
-		: sql``;
+	let filterClause = sql``;
+	if (searchTerm && statusFilter) {
+		const voidStatus = statusFilter === 'active' ? 0 : 1;
+		filterClause = sql`WHERE (lower(d.nama_departement) LIKE ${searchTerm} OR lower(u_head.nama) LIKE ${searchTerm} OR lower(u_spi.nama) LIKE ${searchTerm}) AND d.void_status = ${voidStatus}`;
+	} else if (searchTerm) {
+		filterClause = sql`WHERE lower(d.nama_departement) LIKE ${searchTerm} OR lower(u_head.nama) LIKE ${searchTerm} OR lower(u_spi.nama) LIKE ${searchTerm}`;
+	} else if (statusFilter) {
+		const voidStatus = statusFilter === 'active' ? 0 : 1;
+		filterClause = sql`WHERE d.void_status = ${voidStatus}`;
+	}
 
 	const totalResult = await db.execute(sql`
 		SELECT COUNT(*)::int AS total
 		FROM public.departement d
 		LEFT JOIN public."user" u_head ON u_head.legacy_id = d.userid_head
 		LEFT JOIN public."user" u_spi ON u_spi.legacy_id = d.userid_spi
-		${searchClause}
+		${filterClause}
 	`);
 	const total = Number(totalResult[0]?.total ?? 0);
 	const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -50,7 +60,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		FROM public.departement d
 		LEFT JOIN public."user" u_head ON u_head.legacy_id = d.userid_head
 		LEFT JOIN public."user" u_spi ON u_spi.legacy_id = d.userid_spi
-		${searchClause}
+		${filterClause}
 		ORDER BY d.nama_departement ASC
 		LIMIT ${pageSize}
 		OFFSET ${offset}
@@ -86,6 +96,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		...access,
 		search,
+		statusFilter,
 		users: users.map((row) => ({
 			legacyId: Number(row.legacy_id),
 			name: String(row.name ?? '-')

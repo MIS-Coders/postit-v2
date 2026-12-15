@@ -6,8 +6,14 @@
 
 	let { data, form } = $props();
 
-	let openRow = $state<{ id: string; panel: 'edit' } | null>(null);
+	let openRow = $state<{ id: number; panel: 'edit' } | null>(null);
 	let searchQuery = $state('');
+	let documentFilter = $state('all');
+
+	$effect(() => {
+		searchQuery = data.search ?? '';
+		documentFilter = data.statusFilter ?? 'all';
+	});
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
@@ -27,7 +33,7 @@
 		return { 'label': 'Aktif', class: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' };
 	}
 
-	function toggleRow(id: string, panel: 'edit') {
+	function toggleRow(id: number, panel: 'edit') {
 		if (openRow?.id === id && openRow?.panel === panel) {
 			openRow = null;
 		} else {
@@ -38,8 +44,23 @@
 	function pageHref(page: number) {
 		const params = new URLSearchParams();
 		if (data.search) params.set('q', data.search);
+		if (data.statusFilter) params.set('status', data.statusFilter);
 		params.set('page', String(page));
 		return `?${params.toString()}`;
+	}
+
+	function filterDepartments(event: Event) {
+		const select = event.currentTarget;
+		if (!(select instanceof HTMLSelectElement) || !select.form) return;
+
+		const params = new URLSearchParams();
+		new FormData(select.form).forEach((value, key) => {
+			if (typeof value === 'string' && value) params.set(key, value);
+		});
+
+		if (documentFilter === 'all') params.delete('status');
+		params.set('page', '1');
+		void goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 
 	function searchDepartments(event: Event) {
@@ -152,9 +173,9 @@
 						{data.pagination.total} departemen ditemukan
 					</p>
 				</div>
-				<form method="GET" class="flex w-full flex-nowrap gap-2 md:w-auto">
+				<form method="GET" class="flex w-full flex-wrap items-center gap-2 md:w-auto">
 					<input
-						class="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-72"
+						class="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-72"
 						name="q"
 						bind:value={searchQuery}
 						oninput={searchDepartments}
@@ -164,8 +185,17 @@
 						class="shrink-0 rounded-lg border px-3 py-2 text-sm font-medium transition hover:bg-muted"
 						type="submit">Cari</button
 					> -->
-					{#if data.search}<a
-							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+					<select
+						class="h-10 shrink-0 rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary"
+						name="status"
+						aria-label="Status"
+						bind:value={documentFilter}
+						onchange={filterDepartments}
+						><option value="all">Semua status</option><option value="active">Aktif</option><option
+							value="inactive">Nonaktif</option></select
+					>
+					{#if data.search || data.statusFilter}<a
+							class="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground"
 							href="?">Reset</a
 						>{/if}
 				</form>
