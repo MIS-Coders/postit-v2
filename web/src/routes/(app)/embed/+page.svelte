@@ -335,7 +335,7 @@
 								<th class='p-3'>Nama Dokumen</th>  
 								<th class='p-3'>Departemen</th>
 								<th class='p-3'>Status</th>
-								<th class='p-3'>Aksi</th>
+								<th class='p-3 text-center'>Aksi</th>
 							</tr>
 						</thead>
 						<tbody class='divide-y'>
