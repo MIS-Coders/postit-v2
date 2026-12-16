@@ -18,7 +18,7 @@
 
 
 	const field =
-		'h-10 shrink-0 rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary';
+		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
 	const pageNumbers = $derived(
 		Array.from({ length: data.pagination.totalPages }, (_, index) => index + 1).filter(
 			(page) =>
@@ -180,7 +180,7 @@
 				</div>
 				<form method="GET" class="flex w-full flex-nowrap gap-2 md:w-auto">
 					<input
-						class="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-72"
+						class="{field}  min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary md:w-72"
 						name="q"
 						bind:value={searchQuery}
 						oninput={searchSbus}
