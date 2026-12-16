@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { sql, eq } from 'drizzle-orm';
+import { sql, eq, and, or, ilike, count, asc } from 'drizzle-orm';
 
 import { db } from '$lib/server/db';
 import { level} from '$lib/server/db/schema';
@@ -17,18 +17,20 @@ function value(form: FormData, field: string) {
 export const load: PageServerLoad = async ({ locals, url }) => {
     const access = await requireRole(locals, ['superadmin', 'admin']);
     const search = url.searchParams.get('q')?.trim() ?? '';
+    const requestedStatus = url.searchParams.get('status') ?? '';
+    const statusFilter =
+        requestedStatus === 'active' || requestedStatus === 'inactive' ? requestedStatus : null;
     const requestedPage = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
     const searchTerm = search ? `%${search.toLowerCase()}%` : undefined;
     const searchClause = searchTerm
-        ? sql`WHERE lower(d.nama_level) LIKE ${searchTerm}`
-        : sql``;
+            ? or(ilike(level.namaLevel, searchTerm))
+            : undefined;
+        const filterClause = and(
+            searchClause,
+            statusFilter ? eq(level.voidStatus, statusFilter === 'active' ? 0 : 1) : undefined
+        );
 
-    const totalResult = await db.execute(sql`
-        SELECT COUNT(*)::int AS total
-        FROM public.level d
-        ${searchClause}
-    `);
-    const total = Number(totalResult[0]?.total ?? 0);
+    const [{ total }] = await db.select({ total: count() }).from(level).where(filterClause);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(
         Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
@@ -36,22 +38,23 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     );
     const offset = (page - 1) * pageSize;
 
-    const rows = await db.execute(sql`
-        SELECT
-            d.id AS id,
-            d.nama_level AS nama_level, 
-            d.input_date AS input_date,
-            d.void_status AS void_status
-        FROM public.level d
-        ${searchClause}
-        ORDER BY d.nama_level ASC
-        LIMIT ${pageSize}
-        OFFSET ${offset}
-    `);
+    const rows = await db
+        .select({
+            id: level.id,
+            nama_level: level.namaLevel,
+            input_date: level.inputDate,
+            void_status: level.voidStatus
+        })
+        .from(level)
+        .where(filterClause)
+        .orderBy(asc(level.namaLevel))
+        .limit(pageSize)
+        .offset(offset);
 
     return {
         ...access,
         search,
+        statusFilter,
         levels: rows.map((row) => ({
             id: Number(row.id),
             nama_level: String(row.nama_level ?? '-'),
