@@ -17,16 +17,20 @@ function value(form: FormData, field: string) {
 export const load: PageServerLoad = async ({ locals, url }) => {
     const access = await requireRole(locals, ['superadmin', 'admin']);
     const search = url.searchParams.get('q')?.trim() ?? '';
+    const requestedStatus = url.searchParams.get('status') ?? '';
+    const statusFilter =
+        requestedStatus === 'active' || requestedStatus === 'inactive' ? requestedStatus : null;
     const requestedPage = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
-    const searchTerm = search ? `%${search.toLowerCase()}%` : undefined;
+    const searchTerm = search ? `%${search}%` : undefined;
     const searchClause = searchTerm
-        ? or (
-                ilike(sbu.namaSbu, `%${search}%`),
-                ilike(user.name, `%${search}%`)
-             )
+        ? or(ilike(sbu.namaSbu, searchTerm), ilike(user.name, searchTerm))
         : undefined;
+    const filterClause = and(
+        searchClause,
+        statusFilter ? eq(sbu.voidStatus, statusFilter === 'active' ? 0 : 1) : undefined
+    );
 
-    const [{ total }] = await db.select({ total: count() }).from(sbu).leftJoin(user, eq(sbu.useridSbu, user.legacyId)).where(searchClause);
+    const [{ total }] = await db.select({ total: count() }).from(sbu).leftJoin(user, eq(sbu.useridSbu, user.legacyId)).where(filterClause);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(
         Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
@@ -45,7 +49,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         })
         .from(sbu)
         .leftJoin(user, eq(sbu.useridSbu, user.legacyId))
-        .where(searchClause)
+        .where(filterClause)
         .orderBy(asc(sbu.namaSbu))
         .limit(pageSize)
         .offset(offset);
@@ -57,6 +61,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         users,
         gmUsers,
         search,
+        statusFilter,
         sbu: rows.map((row) => ({
             id: Number(row.id),
             nama_sbu: String(row.nama_sbu ?? '-'),

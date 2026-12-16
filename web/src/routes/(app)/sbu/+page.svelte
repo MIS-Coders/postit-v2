@@ -9,6 +9,13 @@
 	let { data, form } = $props();
 	let openRow = $state<{ id: number; panel: 'edit' | 'reset' } | null>(null);
 	let searchQuery = $state('');
+	let sbuFilter = $state('all');
+
+	$effect(() => {
+		searchQuery = data.search ?? '';
+		sbuFilter = data.statusFilter ?? 'all';
+	});
+
 
 	const field =
 		'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
@@ -37,6 +44,7 @@
 	function pageHref(page: number) {
 		const params = new URLSearchParams();
 		if (data.search) params.set('q', data.search);
+		if (data.statusFilter) params.set('status', data.statusFilter);
 		params.set('page', String(page));
 		return `?${params.toString()}`;
 	}
@@ -65,6 +73,20 @@
 		});
 		params.set('page', '1');
 
+		void goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+
+	function filterSbus(event: Event) {
+		const select = event.currentTarget;
+		if (!(select instanceof HTMLSelectElement) || !select.form) return;
+
+		const params = new URLSearchParams();
+		new FormData(select.form).forEach((value, key) => {
+			if (typeof value === 'string' && value) params.set(key, value);
+		});
+
+		if (sbuFilter === 'all') params.delete('status');
+		params.set('page', '1');
 		void goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 </script>
@@ -168,6 +190,17 @@
 						class=" shrink-0 rounded-lg border px-3 py-2 text-sm font-medium transition hover:bg-muted"
 						type="submit">Cari</button
 					> -->
+					<select
+						class={field}
+						name="status"
+						style="width:auto"
+						aria-label="Status"
+						bind:value={sbuFilter}
+						onchange={ filterSbus }
+						><option value="all">Semua status</option><option value="active">Aktif</option><option value="inactive"
+							>Nonaktif</option 
+						></select
+					>
 					{#if data.search}<a
 							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
 							href="?">Reset</a
