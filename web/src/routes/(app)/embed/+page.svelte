@@ -327,6 +327,21 @@
 							>Disembunyikan</option
 						></select
 					>
+					{#if documentFilter !== 'all' || departmentFilter !== '' || typeFilter !== '' || documentSearch !== ''}
+						<button
+							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+							type="button"
+							onclick={() => {
+								documentFilter = 'all';
+								departmentFilter = '';
+								typeFilter = '';
+								documentSearch = '';
+								legacyPage = 1;
+							}}
+						>
+							Reset
+						</button>
+					{/if}
 				</div>
 				<div class="overflow-x-auto bg-card mt-4 rounded-lg border">
 					<table class='w-full bg-card text-left text-sm'>
