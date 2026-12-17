@@ -288,60 +288,68 @@
 					Dokumen waiting list, revisi terjadwal, dan jadwal sembunyikan berlaku otomatis sesuai
 					tanggalnya (mulai 00.00 WIB).
 				</p>
-				<div class="mt-4 flex flex-wrap gap-3">
-					<input
-						class={field}
-						style="flex:1"
-						aria-label="Cari dokumen"
-						placeholder="Cari nama / nomor dokumen"
-						bind:value={documentSearch}
-						oninput={() => (legacyPage = 1)}
-					/>
-					<select
-						class={field}
-						style="width:auto"
-						aria-label="Departemen"
-						bind:value={departmentFilter}
-						onchange={() => (legacyPage = 1)}
-						><option value="">Semua departemen</option>{#each data.departements as department}<option
-								value={department.id}>{department.nama_departement}</option
-							>{/each}</select
-					>
-					<select
-						class={field}
-						style="width:auto"
-						aria-label="Jenis dokumen"
-						bind:value={typeFilter}
-						onchange={() => (legacyPage = 1)}
-						><option value="">Jenis dokumen</option><option value="READ">SOP/IK</option><option value="FORM">Formulir</option></select
-					>
-					<select
-						class={field}
-						style="width:auto"
-						aria-label="Status dokumen"
-						bind:value={documentFilter}
-						onchange={() => (legacyPage = 1)}
-						><option value="all">Semua status</option><option value="active">Aktif</option><option
-							value="waiting">Waiting list</option
-						><option value="revision">Ada revisi terjadwal</option><option value="hidden"
-							>Disembunyikan</option
-						></select
-					>
-					{#if documentFilter !== 'all' || departmentFilter !== '' || typeFilter !== '' || documentSearch !== ''}
-						<button
-							class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-							type="button"
-							onclick={() => {
-								documentFilter = 'all';
-								departmentFilter = '';
-								typeFilter = '';
-								documentSearch = '';
-								legacyPage = 1;
-							}}
+				<div class="flex flex-col gap-3 border-b py-4 md:flex-row md:items-center md:justify-between">
+					<div>
+						<h2 class="font-semibold">Daftar dokumen</h2>
+						<p class="mt-0.5 text-xs text-muted-foreground">
+							{ filteredSeries.length } dokumen ditemukan
+						</p>
+					</div>
+					<div class="flex w-full flex-nowrap gap-2 md:w-auto">
+						<input
+							class={field}
+							style="flex:1"
+							aria-label="Cari dokumen"
+							placeholder="Cari nama / nomor dokumen"
+							bind:value={documentSearch}
+							oninput={() => (legacyPage = 1)}
+						/>
+						<select
+							class={field}
+							style="width:auto"
+							aria-label="Departemen"
+							bind:value={departmentFilter}
+							onchange={() => (legacyPage = 1)}
+							><option value="">Semua departemen</option>{#each data.departements as department}<option
+									value={department.id}>{department.nama_departement}</option
+								>{/each}</select
 						>
-							Reset
-						</button>
-					{/if}
+						<select
+							class={field}
+							style="width:auto"
+							aria-label="Jenis dokumen"
+							bind:value={typeFilter}
+							onchange={() => (legacyPage = 1)}
+							><option value="">Jenis dokumen</option><option value="READ">SOP/IK</option><option value="FORM">Formulir</option></select
+						>
+						<select
+							class={field}
+							style="width:auto"
+							aria-label="Status dokumen"
+							bind:value={documentFilter}
+							onchange={() => (legacyPage = 1)}
+							><option value="all">Semua status</option><option value="active">Aktif</option><option
+								value="waiting">Waiting list</option
+							><option value="revision">Ada revisi terjadwal</option><option value="hidden"
+								>Disembunyikan</option
+							></select
+						>
+						{#if documentFilter !== 'all' || departmentFilter !== '' || typeFilter !== '' || documentSearch !== ''}
+							<button
+								class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+								type="button"
+								onclick={() => {
+									documentFilter = 'all';
+									departmentFilter = '';
+									typeFilter = '';
+									documentSearch = '';
+									legacyPage = 1;
+								}}
+							>
+								Reset
+							</button>
+						{/if}
+					</div>
 				</div>
 				<div class="overflow-x-auto bg-card mt-4 rounded-lg border">
 					<table class='w-full bg-card text-left text-sm'>
