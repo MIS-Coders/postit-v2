@@ -40,7 +40,7 @@
 <svelte:head><title>Log Aktivitas MS · PostIt</title></svelte:head>
 
 <section class="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-10 md:py-8">
-	<div class="mx-auto max-w-4xl">
+	<div class="mx-auto max-w-6xl">
 		<div class="flex items-start gap-3">
 			<span
 				class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
@@ -76,26 +76,36 @@
 			{#if data.logs.length}<p class="mt-2 text-xs text-muted-foreground">
 					Menampilkan {filteredLogs.length} dari {data.logs.length} aktivitas.
 				</p>{/if}
-			<div class="log-list mt-2 divide-y">
-				{#each filteredLogs as log (log.id)}
-					<div class="py-3 text-sm">
-						<p class="font-medium">
-							{actionLabels[log.action] ?? log.action} · {(log.after ?? log.before)?.nama_dokumen}
-						</p>
-						<p class="mt-1 text-xs text-muted-foreground">
-							{log.actor.name} ({log.actor.role}) · {new Intl.DateTimeFormat('id-ID', {
-								dateStyle: 'medium',
-								timeStyle: 'medium',
-								timeZone: 'Asia/Jakarta'
-							}).format(new Date(log.at))} WIB
-						</p>
-						{#if log.pdfReplaced}<p class="mt-1 text-xs text-muted-foreground">
-								File PDF diganti.
-							</p>{/if}
-						<details class="mt-2">
-							<summary class="cursor-pointer text-xs text-primary">Detail perubahan</summary>
-							<div class="mt-2 grid gap-2 sm:grid-cols-2">
-								{#each [log.before, log.after] as state, index}<div
+			<div class="mt-4 hidden overflow-x-auto rounded-lg border bg-card md:block">
+				<table class="w-full bg-card text-left text-sm">
+					<thead class="border-b bg-muted text-xs text-muted-foreground">
+						<tr>
+							<th class="p-3">Nama Dokumen</th>
+							<th class="p-3">Aksi</th>
+							<th class="p-3 text-center">Detail Perubahan</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each filteredLogs as log (log.id)}
+							<tr class="py-3 text-sm">
+								<td class='min-w-0 p-3'> 
+									{(log.after ?? log.before)?.nama_dokumen}
+									<div class="mt-1 text-xs text-muted-foreground">
+										{log.actor.name} ({log.actor.role}) · {new Intl.DateTimeFormat('id-ID', {
+											dateStyle: 'medium',
+											timeStyle: 'medium',
+											timeZone: 'Asia/Jakarta'
+										}).format(new Date(log.at))} WIB
+									</div>
+								</td>
+								<td class='min-w-0 p-3'>
+									{actionLabels[log.action] ?? log.action}
+									{#if log.pdfReplaced}<p class="mt-1 text-xs text-muted-foreground">
+										File PDF diganti.
+									</p>{/if}
+								</td>
+								<td class='mt-2 grid gap-2 sm:grid-cols-2'>
+									{#each [log.before, log.after] as state, index}<div
 										class="rounded-lg bg-muted/40 p-3"
 									>
 										<p class="font-medium">{index === 0 ? 'Sebelum' : 'Sesudah'}</p>
@@ -107,14 +117,11 @@
 												Berlaku: {state.tgl_berlaku ?? '-'} · Disembunyikan: {state.tgl_hide ?? '-'}
 											</p>{:else}<p>—</p>{/if}
 									</div>{/each}
-							</div>
-						</details>
-					</div>
-				{:else}<p class="py-4 text-sm text-muted-foreground">
-						{data.logs.length
-							? 'Tidak ada aktivitas yang cocok dengan pencarian.'
-							: 'Belum ada aktivitas tercatat.'}
-					</p>{/each}
+								</td>
+							</tr>
+					    {/each}
+					</tbody>
+				</table>
 			</div>
 		</div>
 	</div>
