@@ -49,6 +49,20 @@
 	let legacySeries = $derived(
 		filteredSeries.slice((legacyPage - 1) * legacyPageSize, legacyPage * legacyPageSize)
 	);
+	// let activeDocumentCount = $derived(
+	// 	filteredSeries.filter(({ current }) => current.status === 'active').length
+	// );
+	// let waitingDocumentCount = $derived(
+	// 	filteredSeries.filter(({ current }) => current.status === 'waiting').length
+	// );
+	// let revisionDocumentCount = $derived(
+	// 	filteredSeries.filter(({ versions }) =>
+	// 		versions.some((version) => version.status === 'waiting' && version.replaces_id)
+	// 	).length
+	// );
+	// let hiddenDocumentCount = $derived(
+	// 	filteredSeries.filter(({ current }) => current.status === 'hidden').length
+	// );
 
 	$effect(() => {
 		job = data.job;
@@ -133,7 +147,13 @@
 	}
 
 	const modalEnhance = () => {
-		return async ({ result, update }) => {
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string };
+			update: () => Promise<void>;
+		}) => {
 			await update();
 
 			if (result.type === 'success' || result.type === 'redirect') {
@@ -295,7 +315,7 @@
 							{ filteredSeries.length } dokumen ditemukan
 						</p>
 					</div>
-					<div class="flex w-full flex-nowrap gap-2 md:w-auto">
+					<div class="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:w-auto md:flex-nowrap md:items-center">
 						<input
 							class={field}
 							style="flex:1"
@@ -351,7 +371,121 @@
 						{/if}
 					</div>
 				</div>
-				<div class="overflow-x-auto bg-card mt-4 rounded-lg border">
+				<!-- <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+					<div class="rounded-xl border bg-muted/30 px-3 py-3">
+						<p class="text-xs text-muted-foreground">Aktif</p>
+						<p class="mt-1 text-lg font-semibold">{activeDocumentCount}</p>
+					</div>
+					<div class="rounded-xl border bg-amber-50/70 px-3 py-3 dark:bg-amber-500/5">
+						<p class="text-xs text-muted-foreground">Waiting</p>
+						<p class="mt-1 text-lg font-semibold text-amber-700 dark:text-amber-300">{waitingDocumentCount}</p>
+					</div>
+					<div class="rounded-xl border bg-primary/5 px-3 py-3">
+						<p class="text-xs text-muted-foreground">Revisi</p>
+						<p class="mt-1 text-lg font-semibold text-primary">{revisionDocumentCount}</p>
+					</div>
+					<div class="rounded-xl border bg-muted/30 px-3 py-3">
+						<p class="text-xs text-muted-foreground">Disembunyikan</p>
+						<p class="mt-1 text-lg font-semibold">{hiddenDocumentCount}</p>
+					</div>
+				</div> -->
+
+				<div class="mt-4 space-y-3 md:hidden">
+					{#each legacySeries as { current, versions } (current.id)}
+						{@const last = versions.at(-1)!}
+						{@const queued = versions.filter((v) => v.status === 'waiting' && v.replaces_id)}
+						<article class="rounded-xl border bg-card p-4 shadow-xs">
+							<div class="flex items-start justify-between gap-3">
+								<div class="min-w-0">
+									<p class="font-semibold leading-snug">{current.nama_dokumen}</p>
+									<p class="mt-1 text-xs text-muted-foreground">
+										{current.no_dokumen} · Rev. {current.no_rev}
+									</p>
+								</div>
+								<span class="{badge} shrink-0 {current.status === 'waiting'
+									? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'
+									: current.status === 'hidden'
+										? 'bg-muted text-muted-foreground'
+										: 'bg-green-100 text-green-900 dark:bg-green-500/15 dark:text-green-200'}">
+									{current.status === 'waiting'
+										? 'Waiting'
+										: current.status === 'hidden'
+											? 'Disembunyikan'
+											: 'Aktif'}
+								</span>
+							</div>
+							<p class="mt-3 text-xs text-muted-foreground">
+								{data.departements.find((d) => d.id === current.departement_id)?.nama_departement ?? '-'}
+								{#if current.status === 'waiting'} · Aktif mulai {fmt(current.tgl_berlaku)}
+								{:else if current.status === 'hidden'} · Sejak {fmt(current.tgl_hide)}
+								{:else if queued.length > 0 && current.tgl_hide} · {queued.length} revisi terjadwal
+								{:else if current.tgl_hide} · Dijadwalkan sembunyi {fmt(current.tgl_hide)}{/if}
+							</p>
+							<div class="mt-4 grid grid-cols-2 gap-2">
+								<button
+									type="button"
+									class="inline-flex min-h-11 items-center justify-center rounded-lg border text-sm font-medium"
+									onclick={() => openModal({ type: 'edit', current })}
+								>Edit</button>
+								<button
+									type="button"
+									class="inline-flex min-h-11 items-center justify-center rounded-lg border text-sm font-medium"
+									onclick={() => openModal({ type: 'revise', current, last, queued })}
+								>Revisi</button>
+								<button
+									type="button"
+									class="inline-flex min-h-11 items-center justify-center rounded-lg border text-sm font-medium"
+									onclick={() => openHistory(current, versions)}
+								>Riwayat ({versions.length})</button>
+								{#if !queued.length}
+									<button
+										type="button"
+										class="inline-flex min-h-11 items-center justify-center rounded-lg border text-sm font-medium"
+										onclick={() => openModal({ type: 'hide', current })}
+									>
+										{current.tgl_hide
+											? current.status === 'hidden'
+												? 'Tampilkan'
+												: 'Batalkan jadwal'
+											: 'Sembunyikan'}
+									</button>
+								{:else}
+									<span></span>
+								{/if}
+								{#if data.role === 'superadmin'}
+									<form
+										method="POST"
+										action="?/delete"
+										class="contents"
+										onsubmit={(event) => {
+											if (!window.confirm(`Hapus dokumen ${current.nama_dokumen} beserta seluruh riwayat revisinya?`))
+												event.preventDefault();
+										}}
+									>
+										<input type="hidden" name="documentId" value={current.id} />
+										<button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-destructive/20 text-sm font-medium text-destructive" type="submit">
+											Hapus dokumen
+										</button>
+									</form>
+									<form method="POST" action="?/reembed" class="contents">
+										<input name="documentId" type="hidden" value={current.id} />
+										<button
+											disabled={!current.has_file}
+											class="inline-flex min-h-11 items-center justify-center rounded-lg border text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+											type="submit"
+										>
+											Proses ulang
+										</button>
+									</form>
+								{/if}
+							</div>
+						</article>
+					{:else}
+						<p class="rounded-xl border p-5 text-center text-sm text-muted-foreground">Tidak ada dokumen.</p>
+					{/each}
+				</div>
+
+				<div class="mt-4 hidden overflow-x-auto rounded-lg border bg-card md:block">
 					<table class='w-full bg-card text-left text-sm'>
 						<thead class='border-b bg-muted text-xs text-muted-foreground'>
 							<tr>
@@ -370,25 +504,7 @@
 										<p class="font-medium">{current.nama_dokumen}</p>
 										<p class="text-xs text-muted-foreground">
 											{current.no_dokumen} · Rev. {current.no_rev} 
-											<!-- · {current.status === 'waiting'
-												? `Waiting list · Aktif ${fmt(current.tgl_berlaku)} WIB`
-												: current.status === 'hidden'
-													? `Disembunyikan sejak ${fmt(current.tgl_hide)}`
-													: 'Aktif'} -->
 										</p>
-										<!-- <div class="mt-1.5 flex flex-wrap gap-1.5">
-											{#each queued as revision (revision.id)}
-												<span class="{badge} bg-primary/10 text-primary"
-													>Rev. {revision.no_rev} berlaku {fmt(revision.tgl_berlaku)}</span
-												>
-											{/each}
-											{#if !queued.length && current.status !== 'hidden' && current.tgl_hide}
-												<span
-													class="{badge} bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
-													>Disembunyikan mulai {fmt(current.tgl_hide)}</span
-												>
-											{/if}
-										</div> -->
 									</td>
 									<td class="p-3 text-sm">
 										{data.departements.find((d) => d.id === current.departement_id)?.nama_departement ?? '-'}
@@ -428,10 +544,6 @@
 											>
 												Edit
 											</button>
-											<!-- <details class="mt-3 rounded-lg border p-3">
-												<summary class="cursor-pointer text-sm font-medium">Edit dokumen</summary>
-												{@render editForm(current)}
-											</details> -->
 											<button 
 												type="button"
 												class={smallButton}
@@ -463,196 +575,7 @@
 														: 'Sembunyikan'}
 												</button>
 											{/if}
-									<!-- <td class="min-w-0 p-2">
-										<details class="mt-2 rounded-lg border p-3">
-										<summary class="cursor-pointer text-sm font-medium">Jadwalkan revisi</summary>
-										{#if last.tgl_hide && !queued.length}
-											<p class="mt-2 text-sm text-muted-foreground">
-												Dokumen ini dijadwalkan disembunyikan. Batalkan jadwal sembunyikan dulu untuk
-												menjadwalkan revisi.
-											</p>
-										{:else}
-											<p class="mt-2 text-xs text-muted-foreground">
-												Akan otomatis menjadi Rev. {last.no_rev + 1}. Versi sekarang tetap tampil sampai
-												tanggal berlaku revisi.
-												{#if queued.length}Revisi ini masuk antrean setelah Rev. {last.no_rev} ({fmt(
-														last.tgl_berlaku
-													)}).{/if}
-											</p>
-											<form
-												method="POST"
-												action="?/revise"
-												enctype="multipart/form-data"
-												class="mt-3 grid gap-3 sm:grid-cols-2"
-											>
-												<input type="hidden" name="documentId" value={current.id} />
-												<input type="hidden" name="type" value={last.type_doc} />
-												<label class="text-sm"
-													>Nama<input
-														class={field}
-														name="namaDokumen"
-														value={last.nama_dokumen}
-														required
-													/></label
-												>
-												<label class="text-sm"
-													>Nomor<input
-														class={field}
-														name="noDokumen"
-														value={last.no_dokumen}
-														required
-													/></label
-												>
-												<label class="text-sm"
-													>Departemen<select
-														class={field}
-														name="departementId"
-														value={last.departement_id}
-														>{#each data.departements as department}<option value={department.id}
-																>{department.nama_departement}</option
-															>{/each}</select
-													></label
-												>
-												<label class="text-sm"
-													>Tanggal berlaku revisi<input
-														class={field}
-														name="tglBerlaku"
-														type="date"
-														min={revisionMinDate(last)}
-														required
-													/></label
-												>
-												<label class="text-sm"
-													>File PDF revisi<input
-														class={field}
-														name="pdf"
-														type="file"
-														accept="application/pdf"
-														required
-													/></label
-												>
-												<button
-													class="w-fit rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-													type="submit">Jadwalkan revisi</button
-												>
-											</form>
-										{/if}
-									</details>
-									</td>
-									<td class="min-w-0 p-2">
-										<details class="mt-2 rounded-lg border p-3">
-										<summary class="cursor-pointer text-sm font-medium"
-											>Riwayat revisi ({versions.length})</summary
-										>
-										<div class="mt-3 divide-y rounded-lg border">
-											{#each [...versions].reverse() as version (version.id)}
-												<div class="p-3">
-													<div class="flex flex-wrap items-center justify-between gap-2">
-														<div class="min-w-0">
-															<p class="text-sm font-medium">
-																Rev. {version.no_rev} · {version.nama_dokumen}
-															</p>
-															<p class="text-xs text-muted-foreground">
-																{version.no_dokumen} · {versionLabel(version, current)}
-															</p>
-														</div>
-														<div class="flex flex-wrap gap-2">
-															{#if version.has_file}
-																<a
-																	class={smallButton}
-																	href={sopFileUrl(version.id)}
-																	target="_blank"
-																	rel="noopener">Lihat PDF</a
-																>
-															{/if}
-															{#if version.status === 'waiting' && version.replaces_id}
-																<form method="POST" action="?/reembed">
-																	<input name="documentId" type="hidden" value={version.id} />
-																	<button
-																		disabled={!version.has_file}
-																		class={smallButton}
-																		type="submit"
-																	>
-																		<RiRefreshLine class="size-3.5" /> Proses ulang
-																	</button>
-																</form>
-																<form
-																	method="POST"
-																	action="?/cancelRevision"
-																	onsubmit={(event) => {
-																		if (!window.confirm(`Batalkan revisi ${version.no_rev}?`))
-																			event.preventDefault();
-																	}}
-																>
-																	<input type="hidden" name="documentId" value={version.id} />
-																	<button class="{smallButton} text-destructive" type="submit"
-																		>Batalkan revisi</button
-																	>
-																</form>
-															{/if}
-														</div>
-													</div>
-													{#if version.status === 'waiting' && version.replaces_id}
-														<details class="mt-2">
-															<summary class="cursor-pointer text-xs text-primary">Edit revisi</summary>
-															{@render editForm(version)}
-														</details>
-													{/if}
-												</div>
-											{/each}
-										</div>
-									</details>
-									</td>	
-									<td class="min-w-0 p-2">
-									{#if !queued.length}
-										<details class="mt-2 rounded-lg border p-3">
-											<summary class="cursor-pointer text-sm font-medium">Sembunyikan dokumen</summary>
-											{#if current.tgl_hide}
-												<form
-													method="POST"
-													action="?/hide"
-													class="mt-3 flex flex-wrap items-center gap-3"
-												>
-													<input type="hidden" name="documentId" value={current.id} />
-													<input type="hidden" name="tglHide" value="" />
-													<p class="text-sm text-muted-foreground">
-														{current.status === 'hidden'
-															? `Disembunyikan sejak ${fmt(current.tgl_hide)}. Data dan PDF tetap tersimpan.`
-															: `Dijadwalkan disembunyikan mulai ${fmt(current.tgl_hide)}.`}
-													</p>
-													<button class={smallButton} type="submit"
-														>{current.status === 'hidden'
-															? 'Tampilkan kembali'
-															: 'Batalkan jadwal'}</button
-													>
-												</form>
-											{:else}
-												<p class="mt-2 text-xs text-muted-foreground">
-													Dokumen tidak dihapus, hanya disembunyikan dari pengguna dan chatbot mulai
-													tanggal ini. Bisa ditampilkan kembali kapan saja.
-												</p>
-												<form method="POST" action="?/hide" class="mt-3 flex flex-wrap items-end gap-3">
-													<input type="hidden" name="documentId" value={current.id} />
-													<label class="text-sm"
-														>Sembunyikan mulai<input
-															class={field}
-															name="tglHide"
-															type="date"
-															min={current.tgl_berlaku && current.tgl_berlaku >= today
-																? dayAfter(current.tgl_berlaku)
-																: today}
-															required
-														/></label
-													>
-													<button
-														class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-														type="submit">Jadwalkan</button
-													>
-												</form>
-											{/if}
-										</details>
-									{/if}
-									</td> -->
+									
 										{#if data.role === 'superadmin'}
 											<form
 												method="POST"
@@ -683,24 +606,24 @@
 										</div>
 									</td>
 								</tr>
-							{:else}<p class="p-5 text-sm text-muted-foreground">Tidak ada dokumen.</p>{/each}
+							{:else}<tr><td colspan="4" class="p-5 text-sm text-muted-foreground">Tidak ada dokumen.</td></tr>{/each}
 						</tbody>
 					</table>
 				</div>
 				{#if legacyPageCount > 1}
 					<div class="mt-4 flex items-center justify-between gap-3">
 						<p class="text-xs text-muted-foreground">Halaman {legacyPage} dari {legacyPageCount}</p>
-						<div class="flex gap-2">
+						<div class="flex shrink-0 gap-2">
 							<button
 								type="button"
 								disabled={legacyPage === 1}
-								class="rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+								class="min-h-11 rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
 								onclick={() => (legacyPage -= 1)}>Sebelumnya</button
 							>
 							<button
 								type="button"
 								disabled={legacyPage === legacyPageCount}
-								class="rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+								class="min-h-11 rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
 								onclick={() => (legacyPage += 1)}>Selanjutnya</button
 							>
 						</div>
@@ -714,7 +637,7 @@
 <dialog
 	bind:this={modalElement}
 	onclose={() => (activeView = null)}
-	class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-2xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/50"
+	class="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-3xl rounded-2xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]"
 >
 	{#if activeView && activeView.type !== 'history'}
 		<div class="flex items-center justify-between border-b p-5">
