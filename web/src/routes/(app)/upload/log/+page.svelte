@@ -76,6 +76,52 @@
 			{#if data.logs.length}<p class="mt-2 text-xs text-muted-foreground">
 					Menampilkan {filteredLogs.length} dari {data.logs.length} aktivitas.
 				</p>{/if}
+			<div class="mt-4 space-y-3 md:hidden">
+				{#each filteredLogs as log (log.id)}
+					<article class="rounded-lg border bg-background p-4">
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0">
+								<h2 class="break-words font-medium">
+									{(log.after ?? log.before)?.nama_dokumen ?? 'Dokumen'}
+								</h2>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{log.actor.name} ({log.actor.role}) · {new Intl.DateTimeFormat('id-ID', {
+										dateStyle: 'medium',
+										timeStyle: 'medium',
+										timeZone: 'Asia/Jakarta'
+									}).format(new Date(log.at))} WIB
+								</p>
+							</div>
+							<span class="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs">
+								{actionLabels[log.action] ?? log.action}
+							</span>
+						</div>
+						{#if log.pdfReplaced}
+							<p class="mt-2 text-xs text-muted-foreground">File PDF diganti.</p>
+						{/if}
+						<div class="mt-3 grid gap-2">
+							{#each [log.before, log.after] as state, index}
+								<div class="rounded-lg bg-muted/40 p-3 text-sm">
+									<p class="font-medium">{index === 0 ? 'Sebelum' : 'Sesudah'}</p>
+									{#if state}
+										<p class="mt-1 break-words">
+											{state.nama_dokumen} · {state.no_dokumen}
+										</p>
+										<p class="mt-1 text-xs text-muted-foreground">
+											Rev. {state.no_rev} · {state.type_doc} · Departemen #{state.departement_id}
+										</p>
+										<p class="mt-1 text-xs text-muted-foreground">
+											Berlaku: {state.tgl_berlaku ?? '-'} · Disembunyikan: {state.tgl_hide ?? '-'}
+										</p>
+									{:else}
+										<p class="mt-1">—</p>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					</article>
+				{/each}
+			</div>
 			<div class="mt-4 hidden overflow-x-auto rounded-lg border bg-card md:block">
 				<table class="w-full bg-card text-left text-sm">
 					<thead class="border-b bg-muted text-xs text-muted-foreground">
