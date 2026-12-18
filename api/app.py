@@ -117,6 +117,60 @@ def run_embed_job(
         update_embed_job(job_id, "failed", str(exc)[:500])
 
 
+@app.route("/api/embed/metadata", methods=["PUT"])
+def update_embed_metadata():
+    if not valid_service_token():
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.get_json(silent=True) or {}
+    document_id = data.get("documentId")
+    department = data.get("department")
+    document_type = data.get("documentType")
+    document_name = data.get("documentName")
+    document_number = data.get("documentNumber")
+
+    if (
+        not isinstance(document_id, int)
+        or document_id <= 0
+        or not isinstance(department, str)
+        or not department.strip()
+        or document_type not in {"READ", "FORM"}
+        or not isinstance(document_name, str)
+        or not isinstance(document_number, str)
+    ):
+        return jsonify({"error": "Data metadata embed tidak valid."}), 400
+
+    with job_engine.begin() as connection:
+        result = connection.execute(
+            text(
+                """
+                UPDATE langchain_pg_embedding e
+                SET cmetadata = e.cmetadata
+                  || jsonb_build_object(
+                    'department', CAST(:department AS text),
+                    'type_doc', CAST(:document_type AS text),
+                    'document_name', CAST(:document_name AS text),
+                    'document_number', CAST(:document_number AS text),
+                    'sop_doc_id', CAST(:document_id AS text)
+                  )
+                FROM langchain_pg_collection c
+                WHERE e.collection_id = c.uuid
+                  AND c.name = 'sop_ik_documents_voyage'
+                  AND e.cmetadata->>'sop_doc_id' = :document_id
+                """
+            ),
+            {
+                "document_id": str(document_id),
+                "department": department,
+                "document_type": document_type,
+                "document_name": document_name,
+                "document_number": document_number,
+            },
+        )
+
+    return jsonify({"updated": result.rowcount})
+
+
 @app.route("/api/embed/jobs", methods=["POST"])
 def start_embed_job():
     if not valid_service_token():

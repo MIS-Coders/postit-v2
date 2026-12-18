@@ -1,6 +1,6 @@
 import { fail, redirect, type RequestEvent, type Actions } from '@sveltejs/kit';
 
-import { getEmbedJob, startEmbed } from '$lib/server/embed';
+import { getEmbedJob, startEmbed, updateEmbedMetadata } from '$lib/server/embed';
 import {
 	cancelSopRevision,
 	createSopDocument,
@@ -127,6 +127,8 @@ export const documentActions = {
 		const actor = await msActor(locals);
 		const form = await request.formData();
 		const pdf = form.get('pdf');
+		const documentId = Number(form.get('documentId'));
+		const pdfReplaced = pdf instanceof File && pdf.size > 0;
 		if (
 			pdf instanceof File &&
 			pdf.size &&
@@ -135,7 +137,7 @@ export const documentActions = {
 			return fail(400, { error: 'File harus PDF maksimal 25 MB.' });
 		try {
 			const doc = await updateSopDocument(
-				Number(form.get('documentId')),
+				documentId,
 				{
 					type: textValue(form.get('type')) as TypeDoc,
 					departementId: Number(form.get('departementId')),
@@ -149,12 +151,32 @@ export const documentActions = {
 				actor
 			);
 			try {
-				const job = await startDocumentEmbed(doc);
-				return { message: 'Dokumen diperbarui dan pemrosesan AI dimulai.', jobId: job.id };
+				if (pdfReplaced) {
+					const job = await startDocumentEmbed(doc);
+					return { message: 'Dokumen diperbarui dan pemrosesan AI dimulai.', jobId: job.id };
+				}
+				const department = (await listDepartmentsFromDb()).find(
+					(d) => d.id === doc.departement_id
+				);
+				if (!department) throw new Error('Departemen dokumen tidak ditemukan.');
+				await updateEmbedMetadata({
+					documentId: doc.id,
+					department: department.nama_departement,
+					documentType: doc.type_doc,
+					documentName: doc.nama_dokumen,
+					documentNumber: doc.no_dokumen
+				});
+				return { message: 'Dokumen berhasil diperbarui.' };
 			} catch {
-				return {
-					warning: 'Perubahan tersimpan. Pemrosesan AI gagal dimulai; gunakan Proses ulang.'
-				};
+				return pdfReplaced
+					? {
+							warning:
+								'Perubahan tersimpan. Pemrosesan AI gagal dimulai; gunakan Proses ulang.'
+						}
+					: {
+							warning:
+								'Perubahan tersimpan. Sinkronisasi metadata pencarian gagal; gunakan Proses ulang.'
+						};
 			}
 		} catch (cause) {
 			return fail(400, {

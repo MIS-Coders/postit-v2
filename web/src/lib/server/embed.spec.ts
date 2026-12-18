@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$env/dynamic/private', () => ({
 	env: { EMBED_API_URL: 'http://api.test', APP_SECRET_TOKEN: 'token' }
 }));
-import { getEmbedJob, startEmbed } from './embed';
+import { getEmbedJob, startEmbed, updateEmbedMetadata } from './embed';
 const job = { id: 'job-1', status: 'queued', message: 'Menunggu antrean embedding…' };
 const reset = () => Object.assign(new Error('The socket connection was closed unexpectedly'), { code: 'ECONNRESET' });
 afterEach(() => {
@@ -39,5 +39,21 @@ describe('embed API client', () => {
 		vi.stubGlobal('fetch', fetch);
 		await expect(getEmbedJob('job-1')).rejects.toThrow('Unauthorized');
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+	it('updates embedding metadata without starting an embed job', async () => {
+		const fetch = vi.fn().mockResolvedValue(Response.json({ updated: 4 }));
+		vi.stubGlobal('fetch', fetch);
+		await expect(
+			updateEmbedMetadata({
+				documentId: 1,
+				department: 'MIS',
+				documentType: 'READ',
+				documentName: 'SOP',
+				documentNumber: 'SOP-2'
+			})
+		).resolves.toEqual({ updated: 4 });
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(fetch.mock.calls[0][0]).toBe('http://api.test/api/embed/metadata');
+		expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'PUT' });
 	});
 });

@@ -56,3 +56,17 @@ export function startEmbed(input: StartEmbedInput) {
 export function getEmbedJob(id: string) {
 	return callApi(`/api/embed/jobs/${encodeURIComponent(id)}`);
 }
+
+export function updateEmbedMetadata(input: {
+	documentId: number;
+	department: string;
+	documentType: 'READ' | 'FORM';
+	documentName: string;
+	documentNumber: string;
+}) {
+	return callApi('/api/embed/metadata', {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(input)
+	});
+}
