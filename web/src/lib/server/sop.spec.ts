@@ -72,8 +72,13 @@ describe('SOP persistence and audit', () => {
 		expect(getSopFilePath(doc.id)).toBeNull();
 		expect(getSopFilePath(doc.id, true)).not.toBeNull();
 		expect((await listSop('READ', { includeWaiting: true })).docs[0].status).toBe('waiting');
-		await updateSopDocument(doc.id, { ...input, namaDokumen: 'Updated', tglBerlaku: null }, actor);
-		expect((await listSop('READ')).docs[0].nama_dokumen).toBe('Updated');
+		const { tglBerlaku: _omit, ...withoutDate } = input;
+		await updateSopDocument(doc.id, { ...withoutDate, namaDokumen: 'Updated' }, actor);
+		// Edit tanpa field tanggal tidak mengubah tanggal berlaku, jadi dokumen tetap di waiting list.
+		expect((await listSop('READ')).docs).toEqual([]);
+		const [edited] = (await listSop('READ', { includeWaiting: true })).docs;
+		expect(edited.nama_dokumen).toBe('Updated');
+		expect(edited.tgl_berlaku).toBe('2099-12-31');
 		await deleteSopDocument(doc.id, actor);
 		expect(getSopFilePath(doc.id, true)).toBeNull();
 		expect((await listSop('READ', { includeWaiting: true })).docs).toEqual([]);
@@ -130,6 +135,26 @@ describe('scheduled revisions and hiding', () => {
 			'revision',
 			'revision',
 			'upload'
+		]);
+	});
+	it('lets edit move the date of a waiting revision but never of an active version', async () => {
+		const doc = await createSopDocument(input, actor);
+		const revision = await scheduleSopRevision(
+			doc.id,
+			{ ...input, tglBerlaku: '2099-01-01' },
+			actor
+		);
+		// Versi aktif: tanggal dari form diabaikan.
+		await updateSopDocument(doc.id, { ...input, tglBerlaku: '2098-06-01' }, actor);
+		// Revisi waiting list: jadwalnya bisa dipindah, dan versi lama ikut tampil sampai tanggal baru.
+		await updateSopDocument(revision.id, { ...input, tglBerlaku: '2099-03-01' }, actor);
+		await expect(
+			updateSopDocument(revision.id, { ...input, tglBerlaku: null }, actor)
+		).rejects.toThrow('wajib');
+		const [series] = (await listDocumentSeries()).series;
+		expect(series.versions.map((v) => [v.no_rev, v.status, v.tgl_berlaku, v.tgl_hide])).toEqual([
+			[0, 'active', null, '2099-03-01'],
+			[1, 'waiting', '2099-03-01', null]
 		]);
 	});
 	it('switches to a revision on its effective date and redirects old links', async () => {

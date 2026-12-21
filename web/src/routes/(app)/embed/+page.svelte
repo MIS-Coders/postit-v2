@@ -541,6 +541,14 @@
 		class="mt-3 grid gap-3 sm:grid-cols-2"
 	>
 		<input type="hidden" name="documentId" value={doc.id} />
+		<p class="text-xs text-muted-foreground sm:col-span-2">
+			Untuk memperbaiki data Rev. {doc.no_rev} tanpa menaikkan nomor revisi.
+			{#if doc.status === 'waiting'}
+				Jadwal berlakunya masih bisa dipindah karena versi ini belum berlaku.
+			{:else}
+				Tanggal berlaku tidak berubah; untuk versi baru, gunakan Jadwalkan revisi.
+			{/if}
+		</p>
 		<label class="text-sm"
 			>Jenis<select class={field} name="type" value={doc.type_doc}
 				><option value="READ">SOP/IK</option><option value="FORM">Formulir</option></select
@@ -559,15 +567,17 @@
 		<label class="text-sm"
 			>Nomor<input class={field} name="noDokumen" value={doc.no_dokumen} required /></label
 		>
-		<label class="text-sm"
-			>Tanggal berlaku<input
-				class={field}
-				name="tglBerlaku"
-				type="date"
-				value={doc.tgl_berlaku ?? ''}
-				required={!!doc.replaces_id}
-			/></label
-		>
+		{#if doc.status === 'waiting'}
+			<label class="text-sm"
+				>Pindah jadwal berlaku Rev. {doc.no_rev}<input
+					class={field}
+					name="tglBerlaku"
+					type="date"
+					value={doc.tgl_berlaku ?? ''}
+					required={!!doc.replaces_id}
+				/></label
+			>
+		{/if}
 		<label class="text-sm"
 			>Ganti PDF (opsional)<input
 				class={field}

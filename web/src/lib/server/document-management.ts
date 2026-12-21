@@ -141,7 +141,10 @@ export const documentActions = {
 					departementId: Number(form.get('departementId')),
 					namaDokumen: textValue(form.get('namaDokumen')),
 					noDokumen: textValue(form.get('noDokumen')),
-					tglBerlaku: textValue(form.get('tglBerlaku')) || null,
+					// Field ini hanya ada di form untuk dokumen waiting list.
+					...(form.has('tglBerlaku')
+						? { tglBerlaku: textValue(form.get('tglBerlaku')) || null }
+						: {}),
 					...(pdf instanceof File && pdf.size
 						? { filename: pdf.name, pdf: new Uint8Array(await pdf.arrayBuffer()) }
 						: {})

@@ -293,27 +293,39 @@ export async function createSopDocument(
 }
 export async function updateSopDocument(
 	id: number,
-	input: DocumentMetadata & { filename?: string; pdf?: Uint8Array },
+	input: Omit<DocumentMetadata, 'tglBerlaku'> & {
+		tglBerlaku?: string | null;
+		filename?: string;
+		pdf?: Uint8Array;
+	},
 	actor: DocumentActor
 ): Promise<SopDoc> {
 	const departements = await listDepartmentsFromDb();
 	return mutate(async (data) => {
 		const row = findLive(data, id);
 		if (!row) throw new Error('Dokumen tidak ditemukan.');
-		const fields = metadata(input, departements);
+		// Tanggal berlaku hanya bisa dipindah selama versi ini belum berlaku (waiting list);
+		// versi yang sudah berlaku mengganti tanggal lewat revisi baru.
+		const reschedule = documentStatus(row) === 'waiting' && input.tglBerlaku !== undefined;
+		const fields = metadata(
+			{ ...input, tglBerlaku: reschedule ? input.tglBerlaku! : row.tgl_berlaku },
+			departements
+		);
 		const prev = predecessor(data, row);
-		const next = successor(data, row);
-		if (prev && !fields.tgl_berlaku) throw new Error('Revisi wajib memiliki tanggal berlaku.');
-		if (prev?.tgl_berlaku && fields.tgl_berlaku! <= prev.tgl_berlaku)
-			throw new Error('Tanggal berlaku revisi harus setelah tanggal berlaku versi sebelumnya.');
-		if (next && (!fields.tgl_berlaku || fields.tgl_berlaku >= next.tgl_berlaku!))
-			throw new Error('Tanggal berlaku harus sebelum revisi berikutnya.');
-		if (!next && row.tgl_hide && fields.tgl_berlaku && fields.tgl_berlaku >= row.tgl_hide)
-			throw new Error('Tanggal berlaku harus sebelum tanggal sembunyikan.');
+		if (reschedule) {
+			const next = successor(data, row);
+			if (prev && !fields.tgl_berlaku) throw new Error('Revisi wajib memiliki tanggal berlaku.');
+			if (prev?.tgl_berlaku && fields.tgl_berlaku! <= prev.tgl_berlaku)
+				throw new Error('Tanggal berlaku revisi harus setelah tanggal berlaku versi sebelumnya.');
+			if (next && (!fields.tgl_berlaku || fields.tgl_berlaku >= next.tgl_berlaku!))
+				throw new Error('Tanggal berlaku harus sebelum revisi berikutnya.');
+			if (!next && row.tgl_hide && fields.tgl_berlaku && fields.tgl_berlaku >= row.tgl_hide)
+				throw new Error('Tanggal berlaku harus sebelum tanggal sembunyikan.');
+		}
 		const before = { ...row };
 		Object.assign(row, fields);
 		// Versi sebelumnya tetap tampil sampai revisi ini berlaku.
-		if (prev) prev.tgl_hide = row.tgl_berlaku;
+		if (reschedule && prev) prev.tgl_hide = row.tgl_berlaku;
 		if (input.pdf && input.filename) {
 			row.file = await savePdf(id, input.filename, input.pdf);
 			row.content_updated_at = new Date().toISOString();

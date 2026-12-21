@@ -260,6 +260,7 @@ try {
 	await upload.getByLabel('Nama dokumen', { exact: true }).fill('Uploaded acceptance SOP');
 	await upload.getByLabel('Nomor dokumen', { exact: true }).fill('CHECK-3');
 	await upload.locator('[name=departementId]').selectOption('1');
+	await upload.getByLabel('Tanggal berlaku', { exact: true }).fill('2099-11-30');
 	await upload
 		.getByLabel('File PDF', { exact: true })
 		.setInputFiles({ name: 'acceptance.pdf', mimeType: 'application/pdf', buffer: fixture });
@@ -277,7 +278,6 @@ try {
 	await row.getByText('Edit dokumen', { exact: true }).click();
 	const edit = row.locator('form[action="?/edit"]');
 	await edit.getByLabel('Nama', { exact: true }).fill('Edited acceptance SOP');
-	await edit.getByLabel('Tanggal berlaku', { exact: true }).fill('2099-11-30');
 	await edit.getByRole('button', { name: 'Simpan perubahan' }).click();
 	await admin.getByRole('status').filter({ hasText: 'Perubahan tersimpan.' }).waitFor();
 	stored = JSON.parse(await readFile(path.join(folder, 'sop-data.json'), 'utf8'));
